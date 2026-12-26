@@ -1,5 +1,5 @@
 // Input, loop and game flow.
-const keys=new Set(),inp={x:0,z:0,dash:false},inp2={x:0,z:0,dash:false},touch={id:null,x:0,y:0,dx:0,dz:0};let useTouch=false,padPrev=[[],[]];
+const keys=new Set(),inp={x:0,z:0,dash:false},inp2={x:0,z:0,dash:false},touch={id:null,x:0,y:0,dx:0,dz:0};let useTouch=matchMedia('(pointer:coarse)').matches,padPrev=[[],[]];
 const Game={
   start(b,b2){Snd.init();R.cine=null;UI.clear();newRun(b,false,b2);R.reset();UI.play();UI.card(REGIONS[0].name,b2?'One guards the beast. One brings the wood':'Stay in the light. Keep the fire fed',4);keys.clear()},
   title(){UI.clear();newRun('hunter',true);S.b.x=40;S.b.fuel=95;S.saved=FOLK.slice(0,12).map((name,i)=>({name,role:Object.keys(TRADES)[i%6]}));R.reset();
@@ -14,8 +14,9 @@ const Game={
   endless(){S.endless=true;S.wonK=S.kills;S.dawn=0;S.mode='play';for(const p of S.ps){p.down=0;p.inv=3;p.hp=p.max;p.x=S.b.x+6;p.z=S.b.z+9+S.ps.indexOf(p)*3;p.wp=(p.wp||0)+1;p.nt=null}S.b.hp=S.b.max;S.elite=20;S.cap=300;S.nextBoss=S.b.x+170;S.endN=0;R.cine=null;UI.play();UI.card('Endless night','It was only the first morning',4);if(S.net)Net.endless()},
   roar(){if(S.net)Net.roar();else doRoar()},
 };
-addEventListener('keydown',e=>{if(/^(Arrow|Space|Slash)/.test(e.code)&&!/INPUT/.test(e.target.tagName)&&!(e.target.tagName==='BUTTON'&&S.mode!=='play'))e.preventDefault();if(e.repeat)return;keys.add(e.code);
-  if(e.code==='Escape'||e.code==='KeyP'){if(S.mode==='pause')Game.pause(false);else Game.pause(true)}
+addEventListener('keydown',e=>{if(/^(Arrow|Key[WASD])/.test(e.code))useTouch=false;if(/^(Arrow|Space|Slash)/.test(e.code)&&!/INPUT/.test(e.target.tagName)&&!(e.target.tagName==='BUTTON'&&(S.mode!=='play'||S.demo)))e.preventDefault();if(e.repeat)return;keys.add(e.code);
+  if(Book.on&&/^Arrow(Left|Right)$/.test(e.code))return Book.turn(e.code==='ArrowLeft'?-1:1);
+  if(e.code==='Escape'||e.code==='KeyP'){if(UI.back())return;if(S.mode==='pause')Game.pause(false);else Game.pause(true)}
   if(S.mode==='play'){if(shared()&&/^(Enter|NumpadEnter|ShiftRight|Numpad0)$/.test(e.code)){e.preventDefault();inp2.dash=true}else if(e.code==='Space'||e.code.startsWith('Shift'))inp.dash=true;if(e.code==='KeyE'||e.code==='KeyQ'||shared()&&/^(Slash|NumpadDecimal)$/.test(e.code))Game.roar()}
   if(S.mode==='draft'&&shared()){const a=['Digit1','Digit2','Digit3'].indexOf(e.code),b=['Digit8','Digit9','Digit0','Numpad1','Numpad2','Numpad3'].indexOf(e.code);if(a>=0)UI.pick(a,0);if(b>=0)UI.pick(b%3,1)}
   else if(S.mode==='draft'||S.mode==='fork'){const n=['Digit1','Digit2','Digit3','Numpad1','Numpad2','Numpad3'].indexOf(e.code);if(n>=0)UI.pick(n%3)}});
@@ -52,15 +53,15 @@ const Dbg={bot:false,
   run(sec,draftRandom){const n=sec*60|0;for(let i=0;i<n;i++){if(S.mode==='cine'||S.mode==='win'){R.frame(1/60,false);if(S.mode==='win'&&!R.cine)break;continue}if(S.mode==='play'&&(S.pend>0||S.relic>0)){while(S.pend>0||S.relic>0){const r=S.relic>0;S.ps.forEach((_,i)=>{S.cur=i;const d=draft(r);const c=d.find(q=>q.t==='evo')||(draftRandom?d[0]:d.find(q=>q.t==='w')||d[0]);take(c)});S.cur=0;r?S.relic--:S.pend--}}if(S.fork&&S.fork.t<=0){const i=Dbg.road?Math.max(0,S.fork.opts.indexOf(Dbg.road)):Math.random()*2|0;takeRoad(i)}if(S.mode!=='play')break;if(S.alert)Dbg.al=(Dbg.al||0)+1;Dbg.both();step(1/60,inp,inp2)}return Dbg.info()},
   info:()=>({mode:S.mode,t:Math.round(S.t),x:Math.round(S.b.x),region:S.region,boss:S.boss&&[S.boss.id,Math.round(S.boss.hp)],hp:Math.round(S.p.hp),max:S.p.max,warm:Math.round(S.p.warm),fuel:Math.round(S.b.fuel),beast:Math.round(S.b.hp),lvl:S.p.lvl,top:Object.entries(S.dmgBy).sort((a,b)=>b[1]-a[1]).slice(0,7).map(d=>d[0]+':'+Math.round(d[1])).join(' '),kills:S.kills,en:S.en.length,saved:S.saved.length,lost:S.lost.length,hushed:S.hushed||0,land:Math.round((S.dmgBy.ice||0)+(S.dmgBy.snow||0)),crew:JSON.stringify(S.crew),roads:S.seenRoutes.join('>'),by:S.deadBy,w:Object.entries(S.w).map(([k,w])=>k+w.l+(w.evo?'*':'')).join(' '),pas:JSON.stringify(S.pas)+JSON.stringify(S.bb)}),
 };
-let lastT=0,slow=0,frames=0;
+let lastT=0,slow=0,frames=0,hush=0; // hush: the world behind an open guide is redrawn only now and then
 function tick(dt){
   readInput();if(Dbg.bot&&S.mode==='play'){Dbg.both()}
   if(S.net==='guest'){Net.guest(dt);R.frame(S.mode==='pause'||S.mode==='draft'||S.mode==='fork'?0:dt);UI.tick(dt);mood();return}
   if(S.mode==='play'&&!S.demo&&(S.pend>0||S.relic>0)&&!S.ps.some(p=>p.dash>0))Game.draftNext();
   if(S.mode==='play'&&S.fork&&S.fork.t<=0)Game.fork();
   let sd=dt;if(FX.stop>0){FX.stop-=dt;sd=dt*.08}
-  if(S.net){Net.hostStep(sd);Net.push(dt)}else step(sd,inp,inp2);if(S.mode==='dead')Run.end();if(S.mode==='dead'&&S.deadT>2.1)UI.results(false);
-  const frozen=S.mode==='pause'||S.mode==='draft'||S.mode==='fork';R.frame(frozen?0:sd);UI.tick(dt);mood();
+  if(S.net){Net.hostStep(sd);Net.push(dt)}else{step(sd,inp,inp2);if(S.school)School.tick(sd)}if(S.mode==='dead')Run.end();if(S.mode==='dead'&&S.deadT>2.1)UI.results(false);
+  const frozen=S.mode==='pause'||S.mode==='draft'||S.mode==='fork';R.frame(frozen?0:sd,!Studio.busy||++hush%30===1);UI.tick(dt);mood();
 }
 function mood(){
   if(Snd.on){const p=S.p;Snd.mood(S.demo?.12:clamp(S.en.length/170+mins()*.035+(p.hp/p.max<.35?.2:0),.1,1),!!S.boss&&S.mode!=='over');Snd.seq()}
@@ -68,5 +69,5 @@ function mood(){
 function loop(t){requestAnimationFrame(loop);const raw=(t-lastT)/1000;lastT=t;if(raw<=0)return;const dt=Math.min(raw,1/24);
   if(raw<.2&&S.mode==='play'&&!S.demo){frames++;slow+=raw;if(frames>=240){if(slow/frames>1/36&&OPT.quality>=1&&!document.hidden){OPT.quality=.5;R.size();UI.say('Detail lowered to keep things smooth')}frames=0;slow=0}}
   tick(dt)}
-window.EB={get S(){return S},Net,Dbg,Game,R,FX,UI,step,tick,startBoss,foe,F,World,take,hurtP,META,OPT};
+window.EB={get S(){return S},Studio,Book,School,Deeds,Net,Dbg,Game,R,FX,UI,step,tick,startBoss,foe,F,World,take,hurtP,META,OPT};
 Game.title();requestAnimationFrame(loop);if(/^#join-[a-z]{5}$/i.test(location.hash)){Net.view='home';UI.online(location.hash.slice(6).toUpperCase())}document.fonts?.ready.then(()=>{$('load').style.opacity=0;setTimeout(()=>$('load').remove(),900)});

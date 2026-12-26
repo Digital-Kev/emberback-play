@@ -37,6 +37,8 @@ const stat={
   log:()=>10*(1+(S.pas.axe||0)*.08)*(1+(META.keeps.tinder||0)*.06),
   light:()=>(10+15*Math.pow(S.b.fuel/100,.8))*(1+(S.bb.deep||0)*.08)*(1-S.storm*.28),
 };
+// a hero whose courage fills the roar faster
+const rally=()=>{let k=1;for(const p of S.ps)k=Math.max(k,BEARERS[p.bearer].roar||1);return k};
 // ---- spatial hash ----
 const grid=Array.from({length:1024},()=>[]);let qid=0;
 const cell=(i,j)=>((i*73856093^j*19349663)>>>0)&1023;
@@ -48,7 +50,7 @@ function hurt(e,d,kx=0,kz=0,src='',quiet){
   if(e.dead||e.off)return;d*=stat.dmg();if(e.ward>0)d*=.4;if(e.part)d*=e.mul;
   let crit=rnd()<.08;if(crit)d*=2;S.dmgBy[src]=(S.dmgBy[src]||0)+(e.part?d:Math.min(d,Math.max(0,e.hp)));
   e.flash=1;if(!quiet)Snd.hit();
-  if(e.part){const B=S.boss;if(!B||B.dying)return;B.hp-=d;S.roar=Math.min(100,S.roar+d/B.max*110);if(d>4)FX.num(e.x,(e.y||2)+3,e.z,Math.round(d),crit?'#fff':'#ffe2a0',crit);if(B.hp<=0)bossDie();return}
+  if(e.part){const B=S.boss;if(!B||B.dying)return;B.hp-=d;S.roar=Math.min(100,S.roar+d/B.max*110*rally());if(d>4)FX.num(e.x,(e.y||2)+3,e.z,Math.round(d),crit?'#fff':'#ffe2a0',crit);if(B.hp<=0)bossDie();return}
   e.hp-=d;const m=1/e.mass;e.kx+=kx*m;e.kz+=kz*m;
   if(d>=3)FX.num(e.x,H(e.x,e.z)+2.6,e.z,Math.round(d),crit?'#ffffff':'#ffe2a0',crit);
   if(e.hp<=0)kill(e,src);
@@ -56,7 +58,7 @@ function hurt(e,d,kx=0,kz=0,src='',quiet){
 function kill(e,src){
   e.dead=true;S.kills++;Snd.kill();const y=H(e.x,e.z);
   FX.burst(e.x,y+1,e.z,e.elite?40:9,e.k===F.drift?0xe6f4f2:0x223055,e.elite?12:7,e.r*.75,{cov:1,g:14,b:1});FX.burst(e.x,y+1,e.z,4,0xc8fff0,5,.3);
-  if(src!=='roar')S.roar=Math.min(100,S.roar+100/(78+mins()*42)*mod('roar')*(e.elite?8:1));
+  if(src!=='roar')S.roar=Math.min(100,S.roar+100/(78+mins()*42)*mod('roar')*(e.elite?8:1)*rally());
   gem(e.x,e.z,e.xp*(e.elite?6:1));
   if(e.elite){S.items.push({k:'chest',x:e.x,z:e.z,t:0});FX.shake(.4);FX.hit(.07);Snd.boom()}
   else if(rnd()<.012)S.items.push({k:'log',x:e.x,z:e.z,t:0});else if(rnd()<.006)S.items.push({k:'heart',x:e.x,z:e.z,t:0});
@@ -151,7 +153,10 @@ function weapons(dt){
   const p=S.p,ar=stat.area(),cdm=stat.cd();
   for(const id in S.w){const w=S.w[id],s=WEAPONS[id].s(w.l,w.evo);w.cd-=dt;w.s=s;
     if(id==='brand'){if(w.cd<=0){const used=new Set();let n=0;for(let i=0;i<s.n;i++){const e=nearest(p.x,p.z,20,used)||[...used][i%Math.max(1,used.size)];if(!e)break;used.add(e);n++;const a=Math.atan2(e.x-p.x,e.z-p.z)+(rnd()-.5)*.12;bolt(p.x,p.z,a,23,{...s,blast:s.blast*ar},'brand',1.5,{home:e})}if(n)Snd.bolt();w.cd=n?s.cd*cdm:.12}}
-    else if(id==='ring'){w.a=(w.a||0)+dt*s.spd;w.pts=w.pts||[];w.pts.length=0;const rr=s.r*ar,add=(n,r,dir)=>{for(let i=0;i<n;i++){const a=w.a*dir+i/n*TAU,x=p.x+Math.cos(a)*r,z=p.z+Math.sin(a)*r;w.pts.push([x,z]);near(x,z,.75*ar,e=>{if((e.rt||0)<S.t){e.rt=S.t+.38;hurt(e,s.dmg,(e.x-p.x)*1.6,(e.z-p.z)*1.6,'ring');FX.burst(x,1.4,z,3,GOLD,5,.35)}})}};add(s.n,rr,1);if(w.evo)add(s.n,rr*1.75,-1)}
+    else if(id==='ring'){w.a=(w.a||0)+dt*s.spd;w.pts=w.pts||[];w.pts.length=0;const rr=s.r*ar,add=(n,r,dir)=>{for(let i=0;i<n;i++){const a=w.a*dir+i/n*TAU,x=p.x+Math.cos(a)*r,z=p.z+Math.sin(a)*r;w.pts.push([x,z]);near(x,z,.75*ar,e=>{if((e.rt||0)<S.t){e.rt=S.t+.38;hurt(e,s.dmg,(e.x-p.x)*1.6,(e.z-p.z)*1.6,'ring');FX.burst(x,1.4,z,3,GOLD,5,.35)}})}};add(s.n,rr,1);
+      // the lanterns pass over a foe at arm's length, so the Lamplighter's staff burns those
+      if(p.bearer==='lamp')near(p.x,p.z,rr*.8,e=>{if((e.rt||0)<S.t){e.rt=S.t+.6;hurt(e,s.dmg*.6,(e.x-p.x)*1.6,(e.z-p.z)*1.6,'ring');FX.burst(e.x,1.4,e.z,3,GOLD,5,.35)}});
+      if(w.evo)add(s.n,rr*1.75,-1)}
     else if(id==='coal'){if(w.cd<=0){let any=0;for(let i=0;i<s.n;i++){const c=[];near(p.x,p.z,17,e=>{c.push(e);return c.length<40});if(!c.length)break;const e=c[rnd()*c.length|0];any=1;S.pr.push({coal:true,own:S.cur,x:e.x+(rnd()-.5)*2,z:e.z+(rnd()-.5)*2,y:22+i*4,vy:-30,dmg:s.dmg,blast:s.r*ar,star:w.evo,t:0,life:4,src:'coal',vx:0,vz:0})}w.cd=any?s.cd*cdm:.2}}
     else if(id==='storm'){if(w.cd<=0){let any=0;const seen=new Set();for(let i=0;i<s.n;i++){let px=p.x,pz=p.z,py=2.6,dm=s.dmg;for(let j=0;j<s.jumps;j++){const e=nearest(px,pz,j?8*ar:16,seen);if(!e)break;any=1;seen.add(e);const ey=H(e.x,e.z)+1.3+(e.y||0);FX.zig(px,py,pz,e.x,ey,e.z,.2,0xaef6ff);hurt(e,dm,0,0,'storm',true);e.stun=Math.max(e.stun||0,.18);FX.burst(e.x,ey,e.z,3,0xaef6ff,6,.35);px=e.x;pz=e.z;py=ey;dm*=.93}}if(any)Snd.zap();w.cd=any?s.cd*cdm:.15}}
     else if(id==='pulse'){if(w.cd<=0){const r=s.r*ar;w.cd=s.cd*cdm;near(p.x,p.z,r,(e,d)=>{const q=d||1;hurt(e,s.dmg,(e.x-p.x)/q*13,(e.z-p.z)/q*13,'pulse',true)});FX.ring(p.x,p.z,r*1.1,.42,0xff9a50,.2);FX.glow(p.x,p.z,r*1.2,.35,0xff7a3c,.7);Snd.pulse()}}
@@ -189,14 +194,14 @@ function shots(dt){
 function footPos(i){const b=S.b,l=[[2.4,3.9],[-2.4,3.9],[2.4,-4.4],[-2.4,-4.4]][i],s=Math.sin(b.yaw),c=Math.cos(b.yaw);return[b.x+l[0]*c+l[1]*s,b.z-l[0]*s+l[1]*c]}
 function beast(dt){
   const b=S.b,p=S.p,goal=S.endless?1e9:(S.region+1)*REGION_LEN;
-  let want=S.boss||S.fork||S.won&&!S.endless?0:2.45*mod('speed')*(b.fuel>22?1:b.fuel>0?.55:0);if(S.demo)want=2.2;
+  let want=S.boss||S.fork||S.school||S.won&&!S.endless?0:2.45*mod('speed')*(b.fuel>22?1:b.fuel>0?.55:0);if(S.demo)want=2.2;
   b.spd=lerp(b.spd,want,Math.min(1,dt*1.5));b.x+=b.spd*dt;b.z=pathZ(b.x);
   const yaw=Math.atan2(1,(pathZ(b.x+3)-pathZ(b.x-3))/6);b.yaw+=(yaw-b.yaw)*Math.min(1,dt);
   const op=b.ph;b.ph+=dt*b.spd*.62;
   for(let i=0;i<4;i++){const off=[0,.5,.75,.25][i];const a=Math.floor(op/TAU*1+off),c=Math.floor(b.ph/TAU+off);if(a!==c){const[x,z]=footPos(i);FX.thud(x,z);
       if(!S.demo){near(x,z,2.3,e=>{if(!e.part)hurt(e,45+mins()*28,0,0,'beast',true)});const l=S.bb.tread||0;if(l){const r=5+l*1.3;near(x,z,r,(e,d)=>hurt(e,18+l*16+mins()*5,(e.x-x)/(d||1)*14,(e.z-z)/(d||1)*14,'beast',true));FX.ring(x,z,r*1.1,.5,0xffa050,.14)}}}}
   if(S.demo)return;
-  if(!S.won||S.endless){b.fuel=Math.max(0,b.fuel-dt*(1.02+Math.min(.5,mins()*.04))*(1-(S.bb.deep||0)*.14)*(S.gale?1.35:1)*(S.boss?.75:1)*(S.fork?.3:1)*mod('burn'))}
+  if((!S.won||S.endless)&&!S.school){b.fuel=Math.max(0,b.fuel-dt*(1.02+Math.min(.5,mins()*.04))*(1-(S.bb.deep||0)*.14)*(S.gale?1.35:1)*(S.boss?.75:1)*(S.fork?.3:1)*mod('burn'))}
   if(b.fuel<=0){S.noFuel+=dt;if(S.noFuel>1){S.noFuel=0;hurtB(9)}}
   if(b.fuel<25&&!S.lowSaid){S.lowSaid=true;UI.say('The hearth is dying. Bring emberwood');Snd.warn()}if(b.fuel>40)S.lowSaid=false;
   b.hurtT=Math.max(0,b.hurtT-dt*3);b.roarT=Math.max(0,b.roarT-dt);
@@ -235,7 +240,7 @@ function tend(dt){
   const p=S.p,b=S.b,bd=hyp(p.x-b.x,p.z-b.z);
   // warmth
   const lit=bd<stat.light();p.cold=!lit;
-  if(lit)p.warm=Math.min(100,p.warm+dt*28);else p.warm=Math.max(0,p.warm-dt*6.2*(S.coach?.6:1)*(1-(S.pas.blood||0)*.18*.9)*(1-Math.min(.4,p.logs*.05))*(S.gale?1.6:1));
+  if(lit)p.warm=Math.min(100,p.warm+dt*28);else p.warm=Math.max(0,p.warm-dt*6.2*(S.coach?.6:1)*(BEARERS[p.bearer].cold||1)*(1-(S.pas.blood||0)*.18*.9)*(1-Math.min(.4,p.logs*.05))*(S.gale?1.6:1));
   if(p.warm<=0&&!S.god&&S.mode==='play'){p.hp-=dt*7;p.hurtT=Math.max(p.hurtT,.3);if(p.hp<=0)fall('c')}
   if(lit&&S.crew.healer)p.hp=Math.min(p.max,p.hp+dt*.8*Math.sqrt(S.crew.healer));
   if(lit&&S.pas.blood)p.hp=Math.min(p.max,p.hp+dt*S.pas.blood*.45);
@@ -253,7 +258,7 @@ function addXp(v){const p=S.ps[0];p.xp+=v*stat.xp();while(p.xp>=p.next){p.xp-=p.
 function people(dt){
   const b=S.b;let k=0;
   for(const f of S.folk){f.ph+=dt*8;if(f.st===0||S.ps[f.by].down>0)f.by=nearP(f.x,f.z);const p=S.ps[f.by];
-    if(f.st===0){const d=hyp(p.x-f.x,p.z-f.z);if(d<3.6)f.t+=dt;else f.t=Math.max(0,f.t-dt*.5);if(f.t>1.1){f.st=1;Snd.save();UI.say(f.name+' is with you. Get back to the beast')}if(f.left&&f.st===0)f.left-=dt;if(b.x-f.x>58||f.left<=0){f.dead=true;S.lost.push(f.name);UI.say(f.name+(f.left<=0?' was lost to the cold':' was left behind'))}}
+    if(f.st===0){const d=hyp(p.x-f.x,p.z-f.z);if(d<3.6)f.t+=dt*(BEARERS[p.bearer].rescue||1);else f.t=Math.max(0,f.t-dt*.5);if(f.t>1.1){f.st=1;Snd.save();UI.say(f.name+' is with you. Get back to the beast')}if(f.left&&f.st===0)f.left-=dt;if(b.x-f.x>58||f.left<=0){f.dead=true;S.lost.push(f.name);UI.say(f.name+(f.left<=0?' was lost to the cold':' was left behind'))}}
     else if(f.st===1){k++;const dB=hyp(b.x-f.x,b.z-f.z);let tx=p.x-p.fx*1.7*k,tz=p.z-p.fz*1.7*k;if(dB<13){tx=b.x;tz=b.z}const d=hyp(tx-f.x,tz-f.z)||1;f.mv=d>.7;if(f.mv){const v=Math.min(10.5,d*4);f.x+=(tx-f.x)/d*v*dt;f.z+=(tz-f.z)/d*v*dt;f.yaw=Math.atan2(tx-f.x,tz-f.z)}
       if(dB<4){f.dead=true;S.saved.push({name:f.name,role:f.role});recrew();Snd.level();UI.say(f.again?f.name+' is safe again':f.name+' climbs aboard. '+TRADES[f.role].desc);if(!f.again)b.hp=Math.min(b.max,b.hp+60);FX.burst(b.x,12,b.z,40,GOLD,9,.7);if(!f.again)S.roar=Math.min(100,S.roar+20)}}}
 }
@@ -282,7 +287,7 @@ function step(dt,inp,inp2){
   S.t+=dt;hashAll();
   if(S.demo){beast(dt);return}
   S.storm=lerp(S.storm,S.gale?1:0,Math.min(1,dt*.8));
-  eachP((p,i)=>player(dt,i?inp2:inp));helpUp(dt);if(!S.won||S.endless)director(dt);moveFoes(dt);if(S.boss){S.cur=bossMark(dt);bossStep(dt);S.cur=0}hashAll();land(dt);eachP(()=>weapons(dt));shots(dt);beast(dt);roarWave(dt);people(dt);alarm(dt);if(S.fork)S.fork.t-=dt;
+  eachP((p,i)=>player(dt,i?inp2:inp));helpUp(dt);if((!S.won||S.endless)&&!S.school)director(dt);moveFoes(dt);if(S.boss){S.cur=bossMark(dt);bossStep(dt);S.cur=0}hashAll();land(dt);eachP(()=>weapons(dt));shots(dt);beast(dt);roarWave(dt);people(dt);alarm(dt);if(S.fork)S.fork.t-=dt;
   sweep(S.en);sweep(S.pr);sweep(S.es);sweep(S.items);sweep(S.hz);sweep(S.fires);sweep(S.folk);
 }
 // ---- drafting ----

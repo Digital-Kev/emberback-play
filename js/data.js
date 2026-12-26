@@ -70,6 +70,10 @@ const BEARERS={
   hunter:{name:'The Hunter',weapon:'brand',desc:'Quick on the snow. Starts with Firebrand.',hp:100,spd:1.1,col:0xe2553a},
   smith:{name:'The Smith',weapon:'pulse',desc:'Hard to put down. Starts with Hearth Pulse.',hp:140,spd:.97,col:0xe8a33d},
   seer:{name:'The Seer',weapon:'storm',desc:'Learns faster. Starts with Storm Antler.',hp:85,spd:1.02,xp:1.15,col:0xf2e6cf},
+  // earned heroes. need: k is a record kept in Deeds (journey.js), n is how much of it
+  lamp:{name:'The Lamplighter',weapon:'ring',desc:'The cold bites 35% slower, and foes that get close are scorched. Starts with Lantern Ring.',hp:110,spd:1,cold:.65,col:0x3fa79a,need:{k:'boss',n:1,goal:'Defeat the Pale Stag, the first great foe.'}},
+  keeper:{name:'The Houndkeeper',weapon:'hound',desc:'Rescues people twice as fast. Starts with Ash Hounds.',hp:95,spd:1.06,rescue:2,col:0x9a6bb0,need:{k:'folk',n:8,goal:'Have 8 rescued people aboard in one journey.'}},
+  dawn:{name:'The Dawnguard',weapon:'lance',desc:'The roar fills 25% faster. Starts with Sunlance.',hp:115,spd:.99,roar:1.25,col:0x3f6fc4,need:{k:'boss',n:3,goal:'Defeat the Bell King, the third great foe.'}},
 };
 const KEEPS={
   coat:{name:'Mended coat',desc:'+12 health',max:5,cost:40},
@@ -123,4 +127,4 @@ const pathZ=x=>{let z=Math.sin(x*.012)*14+Math.sin(x*.031)*5;const r=S&&S.routes
 const mulberry=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const Store={get(k,d){try{return JSON.parse(localStorage.getItem('emberback.'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('emberback.'+k,JSON.stringify(v))}catch{}}};
 const OPT=Object.assign({music:.6,sfx:.8,shake:!matchMedia('(prefers-reduced-motion:reduce)').matches,quality:1},Store.get('opt',{}));
-const META=Object.assign({cinders:0,keeps:{},best:null,wins:0},Store.get('meta',{}));
+const META=Object.assign({cinders:0,keeps:{},best:null,wins:0,deeds:{}},Store.get('meta',{}));

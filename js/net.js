@@ -1,7 +1,7 @@
 // Online co-op for two computers. The host (player 1) runs the whole journey. The guest (player 2) draws what the
 // host sends, but walks their own character at once so movement never waits for the network.
 // Nothing the other side sends is trusted: strings lose their markup, numbers must be finite, and names and keys are checked against data.js.
-const NETV=1,SITE='https://digital-kev.github.io/emberback-play/';
+const NETV=2,SITE='https://digital-kev.github.io/emberback-play/';
 const PEERJS={src:'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js',sri:'sha384-x0YgkOr/3UOZP2CRDxGW9e0Q+2Qjyr3uJrm4xU32Y7ZCNAo7Cc7bjhrZMi/dwczu'};
 const Net=(()=>{
   const ABC='BCDFGHJKLMNPQRSTVWXZ',PRE='emberback-play-',has=(o,k)=>Object.prototype.hasOwnProperty.call(o,k),num=(v,d=0)=>typeof v==='number'&&isFinite(v)?v:d,r1=v=>Math.round(v*10)/10,r2=v=>Math.round(v*100)/100,r3=v=>Math.round(v*1000)/1000;

@@ -94,7 +94,11 @@ function makePlayer(mat){
   const g=new T3.Group(),mk=(k,p=g)=>{const m=new T3.Mesh(k.build(),mat);m.castShadow=true;p.add(m);return m};
   g.cloaks={};
   for(const id in BEARERS){const c=BEARERS[id].col,k=new Kit();k.cone(.72,1.6,0,1.15,-.05,c,{},8).cyl(.42,.5,.3,0,1.75,0,BONE,{},8).ico(.33,0,2.12,.04,0xe9c19c).cone(.46,.75,0,2.4,-.1,c,{r:[-.25,0,0]},7).box(.12,.07,.05,.12,2.13,.34,INK).box(.12,.07,.05,-.12,2.13,.34,INK).box(.5,1.3,.08,0,1.1,-.55,c,{r:[.28,0,0]});
-    if(id==='smith')k.box(.7,.5,.3,0,1.5,.35,0x5b3428);if(id==='seer')k.tube([[.2,2.6,0],[.6,3.1,0],[.55,3.5,0]],.06,.02,BONE).tube([[-.2,2.6,0],[-.6,3.1,0],[-.55,3.5,0]],.06,.02,BONE);g.cloaks[id]=mk(k)}
+    if(id==='smith')k.box(.7,.5,.3,0,1.5,.35,0x5b3428);if(id==='seer')k.tube([[.2,2.6,0],[.6,3.1,0],[.55,3.5,0]],.06,.02,BONE).tube([[-.2,2.6,0],[-.6,3.1,0],[-.55,3.5,0]],.06,.02,BONE);
+    if(id==='lamp')k.cyl(.66,.72,.08,0,2.42,-.05,0x23474d,{},9).cyl(.3,.4,.5,0,2.66,-.05,0x23474d,{},8).cyl(.41,.42,.1,0,2.5,-.05,GOLD,{},8).tube([[.45,1,-.45],[.62,3.1,-.5],[1.05,3.4,-.3]],.05,.04,WOOD).ico(.2,1.05,3.08,-.3,GOLD,{glow:2.2}).box(.3,.07,.3,1.05,3.3,-.3,0x5b3428);
+    if(id==='keeper'){for(let i=0;i<9;i++){const a=i/9*TAU;k.cone(.24,.62,Math.cos(a)*.5,1.6,Math.sin(a)*.46-.02,i%2?0x8a614a:0xc9ab8c,{r:[Math.PI,a,0]},4)}k.cone(.15,.5,.3,2.82,-.1,0x8a614a,{r:[0,0,-.3]},4).cone(.15,.5,-.3,2.82,-.1,0x8a614a,{r:[0,0,.3]},4).tube([[.5,1.25,.3],[.62,1,.42],[.55,.8,.62]],.05,.13,BONE)}
+    if(id==='dawn'){k.cyl(.62,.62,.12,0,1.4,-.68,GOLD,{r:[Math.PI/2,0,0]},10);for(let i=0;i<8;i++){const a=i/8*TAU;k.cone(.12,.42,Math.cos(a)*.82,1.4+Math.sin(a)*.82,-.68,GOLD,{r:[0,0,a-Math.PI/2],glow:.4},4)}k.cone(.14,.75,0,2.98,-.05,GOLD,{glow:.5},4).box(.72,.12,.5,0,1.78,.05,GOLD).cyl(.045,.045,3.4,.56,1.7,.2,WOOD).cone(.13,.55,.56,3.6,.2,0xfff0c0,{glow:1.2},4)}
+    g.cloaks[id]=mk(k)}
   g.legs=[1,-1].map(s=>{const p=new T3.Group();p.position.set(s*.22,.7,0);mk(new Kit().box(.22,.72,.26,0,-.36,.02,0x3c2f3a),p);g.add(p);return p});
   g.arm=new T3.Group();g.arm.position.set(-.5,1.6,.1);mk(new Kit().box(.16,.16,.7,0,0,.3,0x5b3428).cyl(.06,.08,1.4,0,.35,.62,WOOD).ico(.24,0,1.15,.62,GOLD,{glow:2.4}),g.arm);g.add(g.arm);
   g.logs=[];for(let i=0;i<14;i++){const m=new T3.Mesh(GEO._log||(GEO._log=GEO.log()),mat);m.position.set((i%2-.5)*.1,1.25+(i>>1)*.3,-.72-(i%2)*.3);m.visible=false;g.add(m);g.logs.push(m)}
