@@ -68,7 +68,7 @@ const Net=(()=>{
   function dial(){
     const run=peerN(),again=!!S.net;unwire();try{peer&&peer.destroy()}catch{}peer=null;clearTimeout(retryT);
     const no=why=>{if(run!==peerId)return;peerId++;if(again||S.net){if(++tries<12&&why!=='version'){retryT=setTimeout(dial,2500)}else UI.lost('guest',true);return}
-      fail({none:'No camp has that code. Check the letters with your friend.',full:'That camp already has two players.',version:'You and your friend have different versions of the game. Refresh the page on both computers.',net:NOPE}[why]||'The two computers could not connect. A strict work or school network can cause this, so try another network.')};
+      fail({none:'No camp has that code. Check the letters with your friend.',full:'That camp already has two players.',version:'You and your friend have different versions of the game. Both of you should refresh the page and wait a few seconds on the title screen.',net:NOPE}[why]||'The two computers could not connect. A strict work or school network can cause this, so try another network.')};
     N.refuse=no;retryT=setTimeout(()=>no('slow'),20000);
     lib().then(()=>{if(run!==peerId)return;const p=peer=new Peer(OPTS());
       p.on('open',()=>{if(run!==peerId||conn)return;wire(p.connect(PRE+code,{serialization:'raw',reliable:true}))});

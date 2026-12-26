@@ -4,9 +4,19 @@
 <meta charset="utf-8">
 <title>Emberback</title>
 <meta name="claude:search" content="Emberback is a 3D survival action game played in the browser. You guard a colossal walking beast that carries the last fire across a frozen world: gather emberwood, fight hordes and bosses, rescue stranded people with different trades, build up the beast, choose the road at each fork and reach the dawn, alone or in two-player co-op, on one screen or online. Low-poly snowbound dusk with coral firelight. Horde survivor, roguelite, bullet heaven, Vampire Survivors-like, base defence.">
-<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#10283a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Emberback">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta property="og:title" content="Emberback">
+<meta property="og:description" content="Guard a colossal walking beast that carries the last fire across a frozen world, alone or with a friend.">
+<meta property="og:image" content="https://digital-kev.github.io/emberback-play/icons/icon-512.png">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/apple-180.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&family=Grenze+Gotisch:wght@400;600;700&display=swap">
-<link rel="icon" href="data:,">
+<link rel="icon" type="image/png" href="icons/favicon-48.png">
 <link rel="stylesheet" href="css/style.css">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
 </head>
@@ -59,8 +69,9 @@
 <div id="say" aria-live="polite"></div>
 <div id="card" aria-live="polite"></div>
 <div id="screen"></div>
-<div id="load"><h1>Emberback</h1><p id="loadTxt">Lighting the hearth…</p></div>
+<div id="load"><img class="crest" src="icons/crest.svg" alt=""><h1>Emberback</h1><p id="loadTxt">Lighting the hearth…</p></div>
 
+<script>addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.askInstall=e;dispatchEvent(new Event('askinstall'))})</script>
 <script type="module">
 const say=t=>{const e=document.getElementById('loadTxt');if(e)e.textContent=t};
 addEventListener('error',e=>{if(!window.EB&&e.message)say('The game could not start: '+e.message)});
@@ -70,7 +81,7 @@ try{
     import('three'),import('three/addons/postprocessing/EffectComposer.js'),import('three/addons/postprocessing/RenderPass.js'),
     import('three/addons/postprocessing/UnrealBloomPass.js'),import('three/addons/postprocessing/OutputPass.js'),import('three/addons/postprocessing/ShaderPass.js')]);
   window.THREE=T;window.POST={EffectComposer,RenderPass,UnrealBloomPass,OutputPass,ShaderPass};
-  for(const f of ['data','audio','models','fx','coop','sim','bosses','land','journey','render','ui','net','main'])await new Promise((ok,no)=>{
+  for(const f of ['data','audio','models','fx','coop','sim','bosses','land','journey','render','ui','net','app','main'])await new Promise((ok,no)=>{
     const s=document.createElement('script');s.src='js/'+f+'.js';s.onload=ok;s.onerror=()=>no(Error('Could not load js/'+f+'.js'));document.body.append(s)});
 }catch(e){console.error(e);say('The game could not start: '+e.message+'. The game also needs an internet connection to load its 3D library.')}
 </script>
