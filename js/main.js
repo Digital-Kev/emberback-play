@@ -1,7 +1,7 @@
 // Input, loop and game flow.
 const keys=new Set(),inp={x:0,z:0,dash:false},inp2={x:0,z:0,dash:false},touch={id:null,x:0,y:0,dx:0,dz:0};let useTouch=matchMedia('(pointer:coarse)').matches,padPrev=[[],[]];
 const Game={
-  start(b,b2){Snd.init();R.cine=null;UI.clear();newRun(b,false,b2);R.reset();UI.play();UI.card(REGIONS[0].name,b2?'One guards the beast. One brings the wood':'Stay in the light. Keep the fire fed',4);keys.clear()},
+  start(b,b2,level){Snd.init();R.cine=null;UI.clear();newRun(b,false,b2,null,level);R.reset();UI.play();UI.card(REGIONS[0].name,b2?'One guards the beast. One brings the wood':'Stay in the light. Keep the fire fed',4);keys.clear()},
   title(){UI.clear();newRun('hunter',true);S.b.x=40;S.b.fuel=95;S.saved=FOLK.slice(0,12).map((name,i)=>({name,role:Object.keys(TRADES)[i%6]}));R.reset();
     R.cine={t:0,dur:1e9,snap:true,ease:0,fn(t,e,l){const por=innerWidth/innerHeight<1,a=1.12+Math.sin(t*.05)*.22,r=por?44:33;e.set(S.b.x+Math.cos(a)*r,por?9:6.5+Math.sin(t*.09)*1.5,S.b.z+Math.sin(a)*r);const f=por?0:7.5;l.set(S.b.x+Math.sin(a)*f+1,por?1:6.2,S.b.z-Math.cos(a)*f)}};UI.title()},
   resume(){Snd.init();if(!Run.load())return Game.title();R.cine=null;UI.clear();R.reset();UI.play();UI.region(S.region);keys.clear()},

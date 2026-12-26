@@ -13,6 +13,13 @@ const BOSSES={
   king:{name:'The Bell King',sub:'He still calls the drowned to prayer',hp:15500,r:2.6},
   night:{name:'The Long Night',sub:'It only wants the fire to rest',hp:42000,r:4},
 };
+// How hard the journey is. Normal is the measure, so every number there is 1.
+// harm: blows and freezing. cold: how fast warmth falls. burn: fuel used. tough: health of foes. chances: extra second winds. pay: cinders. rank: which finished journey counts as better
+const LEVELS={
+  gentle:{name:'Gentle',desc:'Softer blows, slower cold, and one second chance.',harm:.6,cold:.65,burn:.85,tough:.9,chances:1,pay:1,rank:.5},
+  normal:{name:'Normal',desc:'The standard journey.',harm:1,cold:1,burn:1,tough:1,chances:0,pay:1,rank:1},
+  hard:{name:'Hard',desc:'Harder blows, faster cold and tougher foes, for 50% more cinders.',harm:1.5,cold:1.25,burn:1.15,tough:1.3,chances:0,pay:1.5,rank:2},
+};
 // Every kind moves and threatens differently.
 const FOES=[
   {id:'shade',  hp:11, spd:4.3, dmg:7,  r:.6, xp:1, mass:1},

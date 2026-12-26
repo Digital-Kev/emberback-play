@@ -12,9 +12,9 @@ function land(dt){
     for(let i=0;i<8;i++){const a=rnd()*TAU,d=mine?rnd()*5:11+rnd()*12,R0=3.3+rnd()*1.5,x=(mine?p.x+p.fx*2:b.x)+Math.cos(a)*d,z=(mine?p.z+p.fz*2:b.z)+Math.sin(a)*d;
       if(Math.abs(z-pathZ(x))<R0+4||!clearSpot(x,z,R0))continue;
       const f=footPos(rnd()*4|0);FX.zig(f[0],.5,f[1],x,.5,z,.16,0xe6fffa,1.1);Snd.crack();
-      S.hz.push({k:'disc',x,z,r:R0,t:0,dur:1.5,dmg:7,cold:18,fn:h=>{L.pools.push({x:h.x,z:h.z,r:h.r,t:0,life:12});Snd.splash()}});break}}
+      S.hz.push({k:'disc',x,z,r:R0,t:0,dur:1.5,dmg:7,cold:18,by:'ice',fn:h=>{L.pools.push({x:h.x,z:h.z,r:h.r,t:0,life:12});Snd.splash()}});break}}
   for(const q of L.pools){q.t+=dt;q.open=q.r*.9*Math.min(1,q.t*5)*clamp((q.life-q.t)*.8,0,1);
-    eachP(p=>{if(p.dash>0||hyp(p.x-q.x,p.z-q.z)>=q.open)return;p.wade=true;p.warm=Math.max(0,p.warm-dt*30);hurtP(6,0);if(!L.wet){L.wet=1;UI.say('You are through the ice. Get out')}});
+    eachP(p=>{if(p.dash>0||hyp(p.x-q.x,p.z-q.z)>=q.open)return;p.wade=true;p.warm=Math.max(0,p.warm-dt*30);hurtP(6,0,'ice');if(!L.wet){L.wet=1;UI.say('You are through the ice. Get out')}});
     near(q.x,q.z,q.open,(e,d)=>{if(e.part||e.k===F.weeper||d>q.open)return;e.wet=(e.wet||0)+dt;if(e.wet<.4)return;e.wet=0;perish(e,e.elite||e.k===F.brute?.2:1,'ice');FX.snow(e.x,e.z,8,6,.8);Snd.splash()})}
   L.pools=L.pools.filter(q=>q.t<q.life);
   // ---- bells ----
@@ -30,7 +30,7 @@ function land(dt){
   if(r===3&&calm&&!L.av&&(L.t-=dt)<0){L.t=19+rnd()*8;const p=S.ps[randP()];L.av={x:(rnd()<.4?b.x+6:p.x)+(rnd()-.5)*10,z:p.z,w:9+rnd()*3,t:0,warn:3,hit:new Set()};UI.say(L.avN++<2?'Avalanche. Get clear, or behind the beast':'Avalanche');Snd.rumble()}
   const A=L.av;if(A){A.t+=dt;A.f=A.z-50+(A.t-A.warn)*34;
     if(A.t>A.warn){FX.shake(dt*1.2);const inside=(x,z,k=0)=>Math.abs(x-A.x)<A.w+k&&z<A.f+1&&z>A.f-7;
-      eachP(p=>{if(inside(p.x,p.z)&&!sheltered(p)){if(p.dash<=0&&!p.far)p.z+=dt*17;hurtP(24,35)}});
+      eachP(p=>{if(inside(p.x,p.z)&&!sheltered(p)){if(p.dash<=0&&!p.far)p.z+=dt*17;hurtP(24,35,'snow')}});
       for(const e of S.en)if(!e.part&&!e.dead&&!A.hit.has(e)&&inside(e.x,e.z)){A.hit.add(e);e.kz+=26/Math.sqrt(e.mass);e.stun=Math.max(e.stun,1);perish(e,e.elite||e.k===F.brute?.2:.8,'snow')}
       if(!A.fed&&inside(b.x,b.z,4)){A.fed=1;b.fuel=Math.max(0,b.fuel-6);FX.snow(b.x,b.z,30,12,2)}
       if(A.f>A.z+50)L.av=null}}

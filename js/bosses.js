@@ -1,7 +1,7 @@
 // Four bosses. Each owns hittable parts (entries in S.en with part:true) and a small attack script.
 function startBoss(id=REGIONS[S.region].boss,mul=1){
   const D=BOSSES[id],b=S.b;
-  if(S.co)mul*=2;const B=S.boss={id,name:D.name,hp:D.hp*mul,max:D.hp*mul,x:b.x+24,z:b.z-6,y:0,yaw:-Math.PI/2,t:0,st:'idle',n:0,phase:0,parts:[],dying:0,mv:0,arm:0};
+  if(S.co)mul*=2;mul*=rule('tough');const B=S.boss={id,name:D.name,hp:D.hp*mul,max:D.hp*mul,x:b.x+24,z:b.z-6,y:0,yaw:-Math.PI/2,t:0,st:'idle',n:0,phase:0,parts:[],dying:0,mv:0,arm:0};
   for(const e of S.en)if(!e.elite&&S.ps.every(p=>hyp(e.x-p.x,e.z-p.z)>14))e.dead=true;S.hz.length=S.es.length=0;
   const part=(r,mul=1)=>{const e={part:true,k:-1,x:B.x,z:B.z,y:0,r,mul,hp:1,mass:99,kx:0,kz:0,flash:0,stun:0,rt:0};S.en.push(e);B.parts.push(e);return e};
   if(id==='wyrm'){part(2.2);for(let i=1;i<16;i++)part(2,.28);B.trail=[];for(let i=0;i<400;i++)B.trail.push([B.x+i*.35,-6,B.z]);B.a=Math.PI}

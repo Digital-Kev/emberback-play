@@ -181,6 +181,8 @@ const LANDBOOK=[
   ['Bells raise the dead every few seconds once the beast comes near.','Stand in the gold ring to silence a bell. It stuns foes and leaves shards and a warm light.'],
   ['Avalanches sweep down a marked lane.','Get out of the lane, or stand close behind the beast on the side away from the mountain. Foes are swept away.'],
 ];
+// a weapon's numbers at a level, as [name, value] pairs. The guide and the upgrade cards both read these
+const weaponStats=(id,lv,evo)=>{const s=WEAPONS[id].s(lv,evo),l=[['Damage',Math.round(s.dmg)]];if(s.cd)l.push([id==='hound'?'Bites every':'Fires every',s.cd.toFixed(2).replace(/0$/,'')+' s']);if(s.n&&id!=='storm')l.push([{brand:'Bolts',ring:'Lanterns',coal:'Coals',lance:'Beams',hound:'Hounds'}[id],id==='ring'&&evo?s.n*2:s.n]);if(s.jumps)l.push(['Leaps',s.jumps]);if(id==='storm'&&evo)l.push(['Storms',s.n]);if(s.blast)l.push(['Blast',s.blast.toFixed(1)+' m']);if(s.r)l.push(['Reach',s.r.toFixed(1)+' m']);if(s.len)l.push(['Length',s.len+' m']);if(s.life)l.push(['Burns for',s.life.toFixed(1)+' s']);return l};
 const FIXBOOK={brand:'single foes',ring:'foes that get close',coal:'crowds',storm:'foes close together',pulse:'foes around you',lance:'foes in a line',hound:'foes near you',trail:'foes that chase you'};
 const GIFTBOOK={
   tread:l=>`Each step hits everything within ${(5+l*1.3).toFixed(1)} m of the foot.`,mortar:l=>`${Math.ceil(l/2)===1?'One stone':Math.ceil(l/2)+' stones'} every ${(4.2-l*.5).toFixed(1)} seconds.`,
@@ -194,7 +196,7 @@ const Book=(()=>{
   const tag=k=>`<span class="ic">${icon(k)}</span>`,bar=(n,v)=>`<div><span>${n}</span><i><u style="width:${Math.round(clamp(v,.05,1)*100)}%"></u></i></div>`,when=s=>s?`${s/60|0}:${String(s%60).padStart(2,'0')}`:'the start';
   const recipe=(w,p)=>`<div class="recipe"><span>${tag(w)}<b>${WEAPONS[w].name}</b><small>level ${MAXW}</small></span><em>+</em><span>${tag(p)}<b>${PASSIVES[p].name}</b><small>any level</small></span><em>=</em><span class="evo">${tag(w)}<b>${WEAPONS[w].evo}</b><small>evolution</small></span></div>`;
   const levels=(n,e)=>`<div class="lv" role="group" aria-label="Level">${Array.from({length:n},(_,i)=>`<button data-a="booklv" data-v="${i+1}" aria-pressed="${!evo&&lv===i+1}">${i+1}</button>`).join('')}${e?`<button data-a="booklv" data-v="evo" class="ev" aria-pressed="${evo}">Evolved</button>`:''}</div>`;
-  const nums=id=>{const s=WEAPONS[id].s(lv,evo),l=[['Damage',Math.round(s.dmg)]];if(s.cd)l.push([id==='hound'?'Bites every':'Fires every',s.cd.toFixed(2).replace(/0$/,'')+' s']);if(s.n&&id!=='storm')l.push([{brand:'Bolts',ring:'Lanterns',coal:'Coals',lance:'Beams',hound:'Hounds'}[id],id==='ring'&&evo?s.n*2:s.n]);if(s.jumps)l.push(['Leaps',s.jumps]);if(id==='storm'&&evo)l.push(['Storms',s.n]);if(s.blast)l.push(['Blast',s.blast.toFixed(1)+' m']);if(s.r)l.push(['Reach',s.r.toFixed(1)+' m']);if(s.len)l.push(['Length',s.len+' m']);if(s.life)l.push(['Burns for',s.life.toFixed(1)+' s']);return`<dl>${l.map(q=>`<div><dt>${q[0]}</dt><dd>${q[1]}</dd></div>`).join('')}</dl>`};
+  const nums=id=>`<dl>${weaponStats(id,lv,evo).map(q=>`<div><dt>${q[0]}</dt><dd>${q[1]}</dd></div>`).join('')}</dl>`;
   const word=(d,tip)=>`<p>${d}</p>${tip?`<p class="tip">${tip}</p>`:''}`;
   const CH={
     heroes:{name:'Heroes',intro:'Who carries the torch. Three are ready from the start, and three are earned.',list:()=>Object.keys(BEARERS),pic:k=>pic('hero:'+k,Deeds.open(k)?'':'shut'),title:k=>BEARERS[k].name,scene:SCENE.hero,turn:1,

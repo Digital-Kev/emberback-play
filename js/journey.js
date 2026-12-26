@@ -1,12 +1,12 @@
 // Saved runs, the opening lessons, and the deeds that unlock heroes.
-const RUNKEYS=['seed','bearer','t','kills','bank','saved','lost','routes','seenRoutes','pas','bb','region','bossDone','roar','dmgBy','revive','bonus','pend','relic','hushed'];
+const RUNKEYS=['seed','bearer','t','kills','bank','saved','lost','routes','seenRoutes','pas','bb','region','bossDone','roar','dmgBy','revive','bonus','pend','relic','hushed','level'];
 const Run={
   save(){S.cur=0;const o={v:1,p:{},b:{},w:{},items:[]};for(const k of RUNKEYS)o[k]=S[k];for(const k of['hp','max','logs','lvl','xp','next'])o.p[k]=S.p[k];for(const k of['x','hp','max','fuel'])o.b[k]=S.b[k];
     for(const k in S.w)o.w[k]={l:S.w[k].l,evo:S.w[k].evo};if(S.co){const q=S.ps[1];o.p2={bearer:q.bearer,pas:q.pas,hp:q.down>0?q.max*.5:q.hp,max:q.max,logs:q.logs,w:Object.fromEntries(Object.entries(q.w).map(([k,w])=>[k,{l:w.l,evo:w.evo}]))}}for(const i of S.items)if(i.k==='gem')o.bank+=i.v;else o.items.push({k:i.k,x:i.x,z:i.z,t:0});Store.set('run',o)},
   peek(){const o=Store.get('run',null);return o&&o.v===1&&BEARERS[o.bearer]&&(!o.p2||BEARERS[o.p2.bearer])&&REGIONS[o.region]&&o.region>0&&(o.routes||[]).every(r=>!r||ROUTES[r.id])?o:null},
   // only the journey that wrote the save may end it
   end(){const o=Store.get('run',null);if(o&&S&&o.seed===S.seed)Store.set('run',null)},
-  load(){const o=Run.peek();if(!o)return false;newRun(o.bearer,false,o.p2&&o.p2.bearer);for(const k of RUNKEYS)if(o[k]!==undefined)S[k]=o[k];Object.assign(S.p,o.p);Object.assign(S.b,o.b);
+  load(){const o=Run.peek();if(!o)return false;newRun(o.bearer,false,o.p2&&o.p2.bearer);for(const k of RUNKEYS)if(o[k]!==undefined)S[k]=o[k];if(!LEVELS[S.level])S.level='normal';Object.assign(S.p,o.p);Object.assign(S.b,o.b);
     S.w={};for(const k in o.w)S.w[k]={l:o.w[k].l,evo:o.w[k].evo,cd:.3};S.items=o.items;rnd=mulberry(o.seed+o.region*977);World.cache.clear();recrew();
     S.b.z=pathZ(S.b.x);S.p.x=S.b.x+4;S.p.z=S.b.z+10;S.p.inv=2;if(o.p2){const q=S.ps[1];Object.assign(q,o.p2);q.w={};for(const k in o.p2.w)q.w[k]={...o.p2.w[k],cd:.3};q.x=S.b.x-2;q.z=S.b.z+12;q.inv=2}S.elite=50*mod('eliteT');S.swarmT=30;S.eventT=8;S.stormT=60*mod('stormT');S.coach=false;return true},
 };
@@ -25,6 +25,28 @@ const Coach={
   get on(){return LESSONS.some(l=>!this.known.has(l.id))},
   now(){if(!S.coach||S.t<3.5||S.boss)return null;for(const l of LESSONS){if(this.known.has(l.id))continue;if(l.ok()){this.known.add(l.id);if(!Dbg.bot)Store.set('taught',[...this.known]);Snd.ui();continue}if(!l.when||l.when())return l}return null},
   reset(on){this.known=new Set(on?[]:LESSONS.map(l=>l.id));Store.set('taught',[...this.known]);if(S)S.coach=on&&S.region===0},
+};
+// What ended a journey, and the one thing most worth changing next time.
+const Fate={
+  // late blows weigh more, so this describes the final stretch and not the whole journey. No name means the great foe of the land.
+  note(side,by,d){const o=S.harm[side],k=by||(S.boss?S.boss.id:REGIONS[S.region].boss);o[k]=(o[k]||0)+d*Math.exp(Math.min(700,S.t/25))},
+  // a short key, so an online guest can be told the same thing
+  judge(who){const side=who==='b'?'b':'p',l=Object.entries(S.harm[side]).sort((a,b)=>b[1]-a[1]);let k=who==='c'?'cold':l[0]?l[0][0]:'';if(k==='cold')k=S.gale?'gale':S.b.fuel<30?'dim':'cold';return k&&side+':'+k},
+  NAMES:{shade:'Shades',wolf:'Ice wolves',gnawer:'Gnawers',weeper:'Weepers',burster:'Bursters',brute:'Brutes',drift:'Snowdrifts',warden:'Wardens',great:'A great one'},
+  FOE:{shade:'Keep walking, so they trail behind you in a line instead of closing in.',wolf:'When they crouch, step sideways or dash. They leap in a straight line.',gnawer:'Clear them off the beast first. They fall quickly.',weeper:'Step between their orbs, and walk towards them to make them back away.',burster:'Fell them at a distance, and stay clear of the shape they leave.',brute:'Leave the magenta circle, then come back while they recover.',drift:'Give yourself room before you finish them, because each breaks into three shades.',warden:'Bring them down first. They shield every other foe in the violet ring.',great:'Fight it close to the beast, where your people can help, and save the roar for it.'},
+  BOSS:{stag:'Step out of the charge lane as soon as it shows, and keep moving while ice spikes follow your feet.',wyrm:'Keep walking when she dives, because she bursts up beneath you.',king:'Leave the circle first, then dash through the ring that rolls out of it.',night:'Change direction often. Its hands come down where you are heading.'},
+  OWN:{
+    'p:cold':['The cold did most of the harm.','Head back to the firelight when your warmth is half gone. Carrying logs keeps you a little warmer.'],
+    'p:dim':['The cold did most of the harm, because the fire was low.','The ring of light shrinks with the hearth. Bring wood before it falls below a third.'],
+    'p:gale':['The whiteout froze you.','Warmth falls much faster in a whiteout. Stay inside the firelight until it passes.'],
+    'p:ice':['Thin ice did most of the harm.','Leave the magenta circle before the ice opens. If you fall in, dash out at once.'],
+    'p:snow':['An avalanche did most of the harm.','Get out of the marked lane, or stand close behind the beast on the side away from the mountain.'],
+    'b:fuel':['The hearth went out, and the cold fire drained the beast.','Fetch wood once the hearth is below half. Trees are often further away than they look.'],
+  },
+  // [what happened, what to try], or nothing for a key it does not know
+  tell(key){if(Fate.OWN[key])return Fate.OWN[key];const[side,k]=String(key||'').split(':'),own=o=>Object.prototype.hasOwnProperty.call(o,k),p=side==='p';if(!p&&side!=='b')return null;
+    if(own(Fate.BOSS))return[`${BOSSES[k].name} did most of the harm${p?'':' to the beast'}.`,p?Fate.BOSS[k]:'Every log you feed the hearth also mends the beast a little. Iron Plates soften the blows.'];
+    if(own(Fate.NAMES))return[`${Fate.NAMES[k]} did most of the harm${p?'':' to the beast'}.`,p||k==='gnawer'?Fate.FOE[k]:'Foes turn on the beast when you are far from it. Stay closer, and save the roar for a crowd around it.'];return null},
 };
 // Records that unlock heroes. Kept as bests, so closing and continuing a journey can never count anything twice.
 const Deeds={

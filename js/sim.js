@@ -14,10 +14,10 @@ const World={
     this.cache.set(key,out);return out},
   near(x,z,rad,cb){for(let i=Math.floor((x-rad)/CH);i<=Math.floor((x+rad)/CH);i++)for(let j=Math.floor((z-rad)/CH);j<=Math.floor((z+rad)/CH);j++)for(const p of this.chunk(i,j))if(!p.gone&&hyp(p.x-x,p.z-z)<rad)cb(p)},
 };
-function newRun(bearer='hunter',demo=false,bearer2=null,seed0=null){
+function newRun(bearer='hunter',demo=false,bearer2=null,seed0=null,level='normal'){
   World.cache.clear();FX.clear();
   const k=META.keeps,seed=seed0??((Math.random()*1e9)|0);rnd=mulberry(seed);
-  S=seat({seed,demo,co:!!bearer2,cur:0,me:0,net:null,felled:null,ps:[mkPlayer(bearer,6,14)],mode:'play',t:0,kills:0,bank:0,en:[],pr:[],es:[],items:[],hz:[],fires:[],folk:[],saved:[],lost:[],crew:{},crewT:9,routes:[],seenRoutes:[],fork:null,thrown:2,heat:0,alert:null,bb:{},pend:0,relic:0,region:0,boss:null,bossDone:0,roar:0,rw:null,spawnA:0,eventT:22,elite:75,swarmT:50,dawn:0,storm:0,stormT:95,chain:0,chainT:0,noFuel:0,dmgBy:{},land:newLand(),coach:!demo&&Coach.on,moved:0,gems:0,fed:0,dashes:0,roars:0,drumT:0,beatT:0,revive:k.second||0,endless:false,won:false,
+  S=seat({seed,demo,level:LEVELS[level]?level:'normal',harm:{p:{},b:{}},why:'',co:!!bearer2,cur:0,me:0,net:null,felled:null,ps:[mkPlayer(bearer,6,14)],mode:'play',t:0,kills:0,bank:0,en:[],pr:[],es:[],items:[],hz:[],fires:[],folk:[],saved:[],lost:[],crew:{},crewT:9,routes:[],seenRoutes:[],fork:null,thrown:2,heat:0,alert:null,bb:{},pend:0,relic:0,region:0,boss:null,bossDone:0,roar:0,rw:null,spawnA:0,eventT:22,elite:75,swarmT:50,dawn:0,storm:0,stormT:95,chain:0,chainT:0,noFuel:0,dmgBy:{},land:newLand(),coach:!demo&&Coach.on,moved:0,gems:0,fed:0,dashes:0,roars:0,drumT:0,beatT:0,revive:(k.second||0)+(LEVELS[level]||LEVELS.normal).chances,endless:false,won:false,
     b:{x:0,z:0,hp:1300+(k.salt||0)*100,fuel:88,ph:0,spd:0,yaw:Math.PI/2,roarT:0,shotT:1,mortT:2,hurtT:0,feet:[0,0,0,0]}});S.p.z=pathZ(6)+9;if(bearer2)S.ps.push(mkPlayer(bearer2,1,S.p.z+3));
   S.b.max=S.b.hp;
   return S;
@@ -25,6 +25,8 @@ function newRun(bearer='hunter',demo=false,bearer2=null,seed0=null){
 const mins=()=>S.t/60;
 // what the current road changes
 const mod=k=>{const r=!S.endless&&S.routes[S.region];return r&&ROUTES[r.id][k]||1};
+// what the chosen difficulty changes
+const rule=k=>LEVELS[S.level][k];
 function recrew(){S.crew={};for(const f of S.saved)S.crew[f.role]=(S.crew[f.role]||0)+1}
 const stat={
   dmg:()=>(1+(S.pas.might||0)*.12)*(1+(S.crew.smith||0)*.05)*(1+(META.keeps.whet||0)*.05),
@@ -63,18 +65,18 @@ function kill(e,src){
   if(e.elite){S.items.push({k:'chest',x:e.x,z:e.z,t:0});FX.shake(.4);FX.hit(.07);Snd.boom()}
   else if(rnd()<.012)S.items.push({k:'log',x:e.x,z:e.z,t:0});else if(rnd()<.006)S.items.push({k:'heart',x:e.x,z:e.z,t:0});
   if(e.k===F.drift)for(let i=0;i<3;i++){const a=i/3*TAU,s=foe(F.shade,e.x+Math.cos(a),e.z+Math.sin(a));if(s){s.kx=Math.cos(a)*9;s.kz=Math.sin(a)*9}}
-  if(e.k===F.burster)S.hz.push({k:'disc',x:e.x,z:e.z,r:2.8,t:0,dur:.55,dmg:16,cold:12});
+  if(e.k===F.burster)S.hz.push({k:'disc',x:e.x,z:e.z,r:2.8,t:0,dur:.55,dmg:16,cold:12,by:'burster'});
 }
 function gem(x,z,v){
   if(S.bank>0){const t=Math.min(S.bank,Math.max(1,S.bank*.08));S.bank-=t;v+=t}
   let n=0,best=null,bd=1e9;for(const i of S.items)if(i.k==='gem'&&!i.dead){n++;const d=hyp(i.x-x,i.z-z);if(d<bd){bd=d;best=i}}
   if(best&&(bd<1.1||n>220)){best.v+=v;return}S.items.push({k:'gem',x:x+(rnd()-.5),z:z+(rnd()-.5),v,t:0})}
-function hurtP(d,cold=0){
+function hurtP(d,cold=0,by){
   const p=S.p;if(p.inv>0||S.god||S.mode!=='play')return false;
-  if(p.down>0)return false;d*=mod('dmg')*(1-(S.pas.hide||0)*.07);p.hp-=d;p.warm=Math.max(0,p.warm-cold);p.inv=.45;p.hurtT=1;Net.to(S.cur,()=>{Snd.hurt();FX.shake(.3);FX.flash('#ff3f8e',.22)});FX.burst(p.x,1.5,p.z,10,0xff3f8e,7,.35);
+  if(p.down>0)return false;d*=mod('dmg')*rule('harm')*(1-(S.pas.hide||0)*.07);p.hp-=d;Fate.note('p',by,d);p.warm=Math.max(0,p.warm-cold);p.inv=.45;p.hurtT=1;Net.to(S.cur,()=>{Snd.hurt();FX.shake(.3);FX.flash('#ff3f8e',.22)});FX.burst(p.x,1.5,p.z,10,0xff3f8e,7,.35);
   if(p.hp<=0)fall('p');return true;
 }
-function hurtB(d){const b=S.b;if(S.god||S.mode!=='play')return;d*=mod('dmg')*(1-(S.bb.thick||0)*.07);b.hp-=d;b.hurtT=1;S.heat+=d;const h=b.hp/b.max;if(S.saved.length&&(S.thrown===2&&h<.5||S.thrown===1&&h<.25)){S.thrown--;throwOff()}if(b.hp<=0)fall('b')}
+function hurtB(d,by){const b=S.b;if(S.god||S.mode!=='play')return;d*=mod('dmg')*rule('harm')*(1-(S.bb.thick||0)*.07);b.hp-=d;Fate.note('b',by,d);b.hurtT=1;S.heat+=d;const h=b.hp/b.max;if(S.saved.length&&(S.thrown===2&&h<.5||S.thrown===1&&h<.25)){S.thrown--;throwOff()}if(b.hp<=0)fall('b')}
 // A badly hurt beast bucks someone off. They can still be fetched back before the cold takes them.
 function throwOff(){
   const b=S.b,f=S.saved.splice(rnd()*S.saved.length|0,1)[0],s=rnd()<.5?1:-1;recrew();
@@ -84,11 +86,11 @@ function throwOff(){
 function fall(who){
   const p=S.p;if(S.co&&who!=='b'&&S.ps.some(o=>o!==p&&!(o.down>0)))return goDown(p);
   if(S.revive>0){S.revive--;for(const p of S.ps){p.down=0;p.hp=p.max;p.warm=100;p.inv=3}S.b.hp=Math.max(S.b.hp,S.b.max*.5);doRoar(true);UI.say('Second wind');return}
-  S.mode='dead';S.deadBy=who;S.deadT=0;Snd.boom(1.4);Snd.horn();FX.shake(.9);FX.flash('#cfeee8',.6);
+  S.mode='dead';S.deadBy=who;S.why=Fate.judge(who);S.deadT=0;Snd.boom(1.4);Snd.horn();FX.shake(.9);FX.flash('#cfeee8',.6);
 }
 // ---- foes ----
 function foe(k,x,z,elite){
-  if(S.en.length>=(S.cap||320))return null;const f=FOES[k],m=mins(),hs=(1+m*.26+Math.pow(m/5,2)*.8)*(S.endless?1+(S.t-S.wonT)/45:1)*(S.co?1.4:1);
+  if(S.en.length>=(S.cap||320))return null;const f=FOES[k],m=mins(),hs=(1+m*.26+Math.pow(m/5,2)*.8)*(S.endless?1+(S.t-S.wonT)/45:1)*(S.co?1.4:1)*rule('tough');
   const e={k,x,z,hp:f.hp*hs*(elite?14:1),r:f.r*(elite?1.7:1),spd:f.spd*(.9+rnd()*.2)*(elite?.9:1),dmg:f.dmg*(1+m*.09)*(elite?1.4:1),xp:f.xp,mass:f.mass*(elite?6:1),kx:0,kz:0,ph:rnd()*TAU,flash:0,atk:0,t:rnd()*3,st:0,yaw:0,ward:0,elite:!!elite,side:rnd()<.5?1:-1,scale:(elite?1.75:1)*(.92+rnd()*.16),stun:0,born:0};
   e.max=e.hp;S.en.push(e);return e;
 }
@@ -114,6 +116,7 @@ function director(dt){
 }
 // Trades you are short of turn up more often, so every crew can fill out
 function nextTrade(){const o=Object.keys(TRADES).map(k=>[k,1/(1+(S.crew[k]||0)*1.5+S.folk.filter(f=>f.role===k).length*3)]);let s=0;for(const q of o)s+=q[1];let r=rnd()*s;for(const q of o)if((r-=q[1])<=0)return q[0];return'archer'}
+const kindOf=e=>e.elite?'great':FOES[e.k].id;
 function moveFoes(dt){
   const b=S.b;
   for(const e of S.en){
@@ -129,16 +132,16 @@ function moveFoes(dt){
       else{sp=e.spd*2.3;vx=e.lx;vz=e.lz;if(e.t>.42){e.st=0;e.t=rnd()}}
     }else if(e.k===F.weeper){
       if(d<11){vx=-dx*.8-dz*e.side*.6;vz=-dz*.8+dx*e.side*.6}else if(d<15){vx=-dz*e.side;vz=dx*e.side;sp*=.6}
-      if(e.t>3.4&&d<19){e.t=rnd()*.5;shot(e.x,e.z,dx,dz,8.5,e.dmg)}
-    }else if(e.k===F.burster&&!toB){if(e.st===0&&d<3.2){e.st=1;e.t=0}if(e.st===1){sp=0;e.flash=.5+.5*Math.sin(e.t*30);if(e.t>.6){e.dead=true;S.hz.push({k:'disc',x:e.x,z:e.z,r:3.6,t:.25,dur:.5,dmg:e.dmg,cold:15})}}}
+      if(e.t>3.4&&d<19){e.t=rnd()*.5;shot(e.x,e.z,dx,dz,8.5,e.dmg,{by:kindOf(e)})}
+    }else if(e.k===F.burster&&!toB){if(e.st===0&&d<3.2){e.st=1;e.t=0}if(e.st===1){sp=0;e.flash=.5+.5*Math.sin(e.t*30);if(e.t>.6){e.dead=true;S.hz.push({k:'disc',x:e.x,z:e.z,r:3.6,t:.25,dur:.5,dmg:e.dmg,cold:15,by:'burster'})}}}
     else if(e.k===F.warden){if(d<9)sp*=.25;if(((e.t*4)|0)!==((e.t-dt)*4|0))near(e.x,e.z,7*(e.elite?1.4:1),o=>{if(o!==e&&!o.part&&o.k!==F.warden)o.ward=.4})}
-    else if(e.k===F.brute){if(e.st===0&&d<4&&e.t>2.6&&!toB){e.st=1;e.t=0;S.hz.push({k:'disc',x:e.x+dx*2.6,z:e.z+dz*2.6,r:3.6*(e.elite?1.4:1),t:0,dur:.85,dmg:e.dmg,boom:true})}if(e.st===1){sp=0;if(e.t>1.1){e.st=0;e.t=0}}}
+    else if(e.k===F.brute){if(e.st===0&&d<4&&e.t>2.6&&!toB){e.st=1;e.t=0;S.hz.push({k:'disc',x:e.x+dx*2.6,z:e.z+dz*2.6,r:3.6*(e.elite?1.4:1),t:0,dur:.85,dmg:e.dmg,boom:true,by:kindOf(e)})}if(e.st===1){sp=0;if(e.t>1.1){e.st=0;e.t=0}}}
     if(e.hold){sp=0;e.hold=false}
     e.x+=vx*sp*dt+e.kx*dt;e.z+=vz*sp*dt+e.kz*dt;const dr=Math.exp(-6*dt);e.kx*=dr;e.kz*=dr;
     if(sp>0){e.ph+=dt*sp*1.7;const y=Math.atan2(vx,vz);let q=y-e.yaw;q-=Math.round(q/TAU)*TAU;e.yaw+=q*Math.min(1,dt*9)}else{let q=Math.atan2(dx,dz)-e.yaw;q-=Math.round(q/TAU)*TAU;e.yaw+=q*Math.min(1,dt*9)}
     e.mv=sp>0?1:0;
-    if(toB&&dB<6.5&&d<2.2){if(e.atk<0){e.atk=1;hurtB(e.dmg*.66);if(e.k===F.gnawer)b.fuel=Math.max(0,b.fuel-.35);e.bite=S.t}}
-    else if(dP<e.r+(p.far?.55:.75)&&e.atk<0&&e.stun<=0&&e.k!==F.burster){if(hurtP(e.dmg,3))e.atk=.8}
+    if(toB&&dB<6.5&&d<2.2){if(e.atk<0){e.atk=1;hurtB(e.dmg*.66,kindOf(e));if(e.k===F.gnawer)b.fuel=Math.max(0,b.fuel-.35);e.bite=S.t}}
+    else if(dP<e.r+(p.far?.55:.75)&&e.atk<0&&e.stun<=0&&e.k!==F.burster){if(hurtP(e.dmg,3,kindOf(e)))e.atk=.8}
     if(dP>62&&dB>40&&!e.elite){const[x,z]=ringPos();e.x=x;e.z=z}else if(e.elite&&dP>70){const[x,z]=ringPos();e.x=x;e.z=z}
   }
   S.cur=0;
@@ -179,15 +182,15 @@ function shots(dt){
     near(b.x,b.z,.45,e=>{if(b.hit&&b.hit.has(e))return;if(b.blast)blast(b.x,b.z,b.blast,b.dmg,b.src,7);else hurt(e,b.dmg,b.vx*.3,b.vz*.3,b.src);FX.burst(b.x,b.y,b.z,4,0xffb060,6,.35);if(b.pierce-->0){(b.hit=b.hit||new Set()).add(e)}else b.dead=true;return false});
   }
   S.cur=0;
-  for(const s of S.es){s.t+=dt;if(s.turn){const c=Math.cos(s.turn*dt),n=Math.sin(s.turn*dt),v=s.vx;s.vx=v*c-s.vz*n;s.vz=v*n+s.vz*c}s.x+=s.vx*dt;s.z+=s.vz*dt;if(s.t>s.life)s.dead=true;else eachP(p=>{if(!s.dead&&hyp(s.x-p.x,s.z-p.z)<s.r+.45&&hurtP(s.dmg,6))s.dead=true})}
+  for(const s of S.es){s.t+=dt;if(s.turn){const c=Math.cos(s.turn*dt),n=Math.sin(s.turn*dt),v=s.vx;s.vx=v*c-s.vz*n;s.vz=v*n+s.vz*c}s.x+=s.vx*dt;s.z+=s.vz*dt;if(s.t>s.life)s.dead=true;else eachP(p=>{if(!s.dead&&hyp(s.x-p.x,s.z-p.z)<s.r+.45&&hurtP(s.dmg,6,s.by))s.dead=true})}
   for(const f of S.fires){f.t+=dt;S.cur=f.own||0;if((f.t*3|0)!==((f.t-dt)*3|0))near(f.x,f.z,f.r,e=>hurt(e,f.dmg*.75,0,0,'trail',true));if(f.t>f.life)f.dead=true;else if(Math.random()<dt*7*f.r)FX.p(f.x+(Math.random()-.5)*f.r*1.6,H(f.x,f.z)+.3,f.z+(Math.random()-.5)*f.r*1.6,0,2.5+Math.random()*2,0,.6,.7,0xff8a45,{b:2})}
   S.cur=0;if(S.fires.length>130)S.fires.splice(0,S.fires.length-130);
   for(const h of S.hz){h.t+=dt;
-    if(h.k==='wave'){h.r=h.t*h.spd;eachP((p,i)=>{const d=hyp(p.x-h.x,p.z-h.z),k='did'+i;if(Math.abs(d-h.r)<.9&&!h[k]&&(p.dash>0||hurtP(h.dmg,8)))h[k]=true});if(h.r>h.max)h.dead=true;continue}
+    if(h.k==='wave'){h.r=h.t*h.spd;eachP((p,i)=>{const d=hyp(p.x-h.x,p.z-h.z),k='did'+i;if(Math.abs(d-h.r)<.9&&!h[k]&&(p.dash>0||hurtP(h.dmg,8,h.by)))h[k]=true});if(h.r>h.max)h.dead=true;continue}
     if(h.t<h.dur)continue;h.dead=true;let inside;
     if(h.k==='disc'){inside=p=>hyp(p.x-h.x,p.z-h.z)<h.r+.3;FX.ring(h.x,h.z,h.r*1.25,.4,0xffb0d0,.18);FX.snow(h.x,h.z,Math.min(24,8+h.r*3|0),h.r*2.4,Math.min(1.8,h.r*.35));if(h.r>3){FX.shake(h.boom?.3:.14);Snd.boom(h.boom?.9:.5)}}
     else{const dx=Math.sin(h.a),dz=Math.cos(h.a);inside=p=>{const rx=p.x-h.x,rz=p.z-h.z,al=rx*dx+rz*dz;return al>-.5&&al<h.len&&Math.abs(rx*dz-rz*dx)<h.w+.3};if(!h.silent){FX.seg(h.x,1.5,h.z,h.x+dx*h.len,1.5,h.z+dz*h.len,h.w*1.2,0xff6aa8,.35,2.5);Snd.zap();FX.shake(.15)}}
-    if(h.dmg)eachP(p=>{if(inside(p))hurtP(h.dmg,h.cold||8)});if(h.beast&&hyp(S.b.x-h.x,S.b.z-h.z)<h.r+5)hurtB(h.beast);if(h.fn)h.fn(h);
+    if(h.dmg)eachP(p=>{if(inside(p))hurtP(h.dmg,h.cold||8,h.by)});if(h.beast&&hyp(S.b.x-h.x,S.b.z-h.z)<h.r+5)hurtB(h.beast);if(h.fn)h.fn(h);
   }
 }
 // ---- the beast ----
@@ -201,8 +204,8 @@ function beast(dt){
   for(let i=0;i<4;i++){const off=[0,.5,.75,.25][i];const a=Math.floor(op/TAU*1+off),c=Math.floor(b.ph/TAU+off);if(a!==c){const[x,z]=footPos(i);FX.thud(x,z);
       if(!S.demo){near(x,z,2.3,e=>{if(!e.part)hurt(e,45+mins()*28,0,0,'beast',true)});const l=S.bb.tread||0;if(l){const r=5+l*1.3;near(x,z,r,(e,d)=>hurt(e,18+l*16+mins()*5,(e.x-x)/(d||1)*14,(e.z-z)/(d||1)*14,'beast',true));FX.ring(x,z,r*1.1,.5,0xffa050,.14)}}}}
   if(S.demo)return;
-  if((!S.won||S.endless)&&!S.school){b.fuel=Math.max(0,b.fuel-dt*(1.02+Math.min(.5,mins()*.04))*(1-(S.bb.deep||0)*.14)*(S.gale?1.35:1)*(S.boss?.75:1)*(S.fork?.3:1)*mod('burn'))}
-  if(b.fuel<=0){S.noFuel+=dt;if(S.noFuel>1){S.noFuel=0;hurtB(9)}}
+  if((!S.won||S.endless)&&!S.school){b.fuel=Math.max(0,b.fuel-dt*(1.02+Math.min(.5,mins()*.04))*(1-(S.bb.deep||0)*.14)*(S.gale?1.35:1)*(S.boss?.75:1)*(S.fork?.3:1)*mod('burn')*rule('burn'))}
+  if(b.fuel<=0){S.noFuel+=dt;if(S.noFuel>1){S.noFuel=0;hurtB(9,'fuel')}}
   if(b.fuel<25&&!S.lowSaid){S.lowSaid=true;UI.say('The hearth is dying. Bring emberwood');Snd.warn()}if(b.fuel>40)S.lowSaid=false;
   b.hurtT=Math.max(0,b.hurtT-dt*3);b.roarT=Math.max(0,b.roarT-dt);
   const cw=S.crew;if(cw.drover)b.hp=Math.min(b.max,b.hp+dt*1.6*Math.sqrt(cw.drover));
@@ -240,8 +243,8 @@ function tend(dt){
   const p=S.p,b=S.b,bd=hyp(p.x-b.x,p.z-b.z);
   // warmth
   const lit=bd<stat.light();p.cold=!lit;
-  if(lit)p.warm=Math.min(100,p.warm+dt*28);else p.warm=Math.max(0,p.warm-dt*6.2*(S.coach?.6:1)*(BEARERS[p.bearer].cold||1)*(1-(S.pas.blood||0)*.18*.9)*(1-Math.min(.4,p.logs*.05))*(S.gale?1.6:1));
-  if(p.warm<=0&&!S.god&&S.mode==='play'){p.hp-=dt*7;p.hurtT=Math.max(p.hurtT,.3);if(p.hp<=0)fall('c')}
+  if(lit)p.warm=Math.min(100,p.warm+dt*28);else p.warm=Math.max(0,p.warm-dt*6.2*rule('cold')*(S.coach?.6:1)*(BEARERS[p.bearer].cold||1)*(1-(S.pas.blood||0)*.18*.9)*(1-Math.min(.4,p.logs*.05))*(S.gale?1.6:1));
+  if(p.warm<=0&&!S.god&&S.mode==='play'){const d=dt*7*rule('harm');p.hp-=d;Fate.note('p','cold',d);p.hurtT=Math.max(p.hurtT,.3);if(p.hp<=0)fall('c')}
   if(lit&&S.crew.healer)p.hp=Math.min(p.max,p.hp+dt*.8*Math.sqrt(S.crew.healer));
   if(lit&&S.pas.blood)p.hp=Math.min(p.max,p.hp+dt*S.pas.blood*.45);
   // wood
