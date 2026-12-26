@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Emberback</title>
+<meta name="claude:search" content="Emberback is a 3D survival action game played in the browser. You guard a colossal walking beast that carries the last fire across a frozen world: gather emberwood, fight hordes and bosses, rescue stranded people with different trades, build up the beast, choose the road at each fork and reach the dawn, alone or in two-player co-op, on one screen or online. Low-poly snowbound dusk with coral firelight. Horde survivor, roguelite, bullet heaven, Vampire Survivors-like, base defence.">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&family=Grenze+Gotisch:wght@400;600;700&display=swap">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="gl" aria-label="Game view"></canvas>
+<canvas id="ov" aria-hidden="true"></canvas>
+
+<div id="hud" hidden>
+  <div id="xp"><i></i></div>
+  <div id="fire">
+    <div class="row"><b>Hearth</b><span id="fuelTxt"></span></div>
+    <div class="bar fuel"><i></i></div>
+    <div class="row"><b>Beast</b><span id="beastTxt"></span></div>
+    <div class="bar beast"><i></i></div>
+  </div>
+  <div id="road"><div id="track"></div><div id="region"></div></div>
+  <div id="tally"><div><b id="lvl"></b></div><div id="time"></div><div id="kills"></div><div id="folk"></div><div id="crew"></div></div>
+  <div id="alert" role="alert" hidden><b></b><div class="bar"><i></i></div></div>
+  <div id="boss" hidden><span></span><div class="bar"><i></i></div></div>
+  <div id="vitals">
+    <div class="row"><b>Health</b><span id="hpTxt"></span></div>
+    <div class="bar hp"><i></i></div>
+    <div class="row"><b>Warmth</b><span id="logs"></span></div>
+    <div class="bar warm"><i></i></div>
+    <div class="bar dash"><i></i></div>
+  </div>
+  <div id="coach" role="status" hidden></div>
+  <div id="kit"></div>
+  <div id="v2" hidden>
+    <div class="row"><b>Health</b><span id="hpTxt2"></span></div>
+    <div class="bar hp"><i></i></div>
+    <div class="row"><b>Warmth</b><span id="logs2"></span></div>
+    <div class="bar warm"><i></i></div>
+    <div class="bar dash"><i></i></div>
+  </div>
+  <div id="mate" hidden>
+    <div class="row"><b id="mateWho"></b><span id="mateTxt"></span></div>
+    <div class="bar hp"><i></i></div>
+    <div class="bar warm"><i></i></div>
+  </div>
+  <div id="kit2" hidden></div>
+  <div id="kitB" hidden></div>
+  <div id="acts">
+    <button id="bDash"><span>Dash</span><kbd>Space</kbd><i></i></button>
+    <button id="bRoar"><span>Roar</span><kbd>E</kbd><i></i></button>
+  </div>
+  <button id="bPause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+  <div id="stick"><i></i></div>
+</div>
+<div id="say" aria-live="polite"></div>
+<div id="card" aria-live="polite"></div>
+<div id="screen"></div>
+<div id="load"><h1>Emberback</h1><p id="loadTxt">Lighting the hearth…</p></div>
+
+<script type="module">
+const say=t=>{const e=document.getElementById('loadTxt');if(e)e.textContent=t};
+addEventListener('error',e=>{if(!window.EB&&e.message)say('The game could not start: '+e.message)});
+try{
+  if(!document.createElement('canvas').getContext('webgl2'))throw Error('this browser has 3D graphics (WebGL) turned off. Open the game in Chrome, Edge, Firefox or Safari with hardware acceleration on');
+  const [T,{EffectComposer},{RenderPass},{UnrealBloomPass},{OutputPass},{ShaderPass}]=await Promise.all([
+    import('three'),import('three/addons/postprocessing/EffectComposer.js'),import('three/addons/postprocessing/RenderPass.js'),
+    import('three/addons/postprocessing/UnrealBloomPass.js'),import('three/addons/postprocessing/OutputPass.js'),import('three/addons/postprocessing/ShaderPass.js')]);
+  window.THREE=T;window.POST={EffectComposer,RenderPass,UnrealBloomPass,OutputPass,ShaderPass};
+  for(const f of ['data','audio','models','fx','coop','sim','bosses','land','journey','render','ui','net','main'])await new Promise((ok,no)=>{
+    const s=document.createElement('script');s.src='js/'+f+'.js';s.onload=ok;s.onerror=()=>no(Error('Could not load js/'+f+'.js'));document.body.append(s)});
+}catch(e){console.error(e);say('The game could not start: '+e.message+'. The game also needs an internet connection to load its 3D library.')}
+</script>
+</body>
+</html>
