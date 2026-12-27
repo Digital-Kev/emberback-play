@@ -1,12 +1,14 @@
 // Saved runs, the opening lessons, and the deeds that unlock heroes.
-const RUNKEYS=['seed','bearer','t','kills','bank','saved','lost','routes','seenRoutes','pas','bb','region','bossDone','roar','dmgBy','revive','bonus','pend','relic','hushed','level'];
+const RUNKEYS=['seed','bearer','t','kills','bank','saved','lost','routes','seenRoutes','pas','bb','region','bossDone','roar','dmgBy','revive','bonus','pend','relic','hushed','level','oaths','daily','relicN'];
 const Run={
+  // the daily journey is kept apart, so it never replaces the main one
+  get slot(){return S&&S.daily?'daily':'run'},
   save(){S.cur=0;const o={v:1,p:{},b:{},w:{},items:[]};for(const k of RUNKEYS)o[k]=S[k];for(const k of['hp','max','logs','lvl','xp','next'])o.p[k]=S.p[k];for(const k of['x','hp','max','fuel'])o.b[k]=S.b[k];
-    for(const k in S.w)o.w[k]={l:S.w[k].l,evo:S.w[k].evo};if(S.co){const q=S.ps[1];o.p2={bearer:q.bearer,pas:q.pas,hp:q.down>0?q.max*.5:q.hp,max:q.max,logs:q.logs,w:Object.fromEntries(Object.entries(q.w).map(([k,w])=>[k,{l:w.l,evo:w.evo}]))}}for(const i of S.items)if(i.k==='gem')o.bank+=i.v;else o.items.push({k:i.k,x:i.x,z:i.z,t:0});Store.set('run',o)},
-  peek(){const o=Store.get('run',null);return o&&o.v===1&&BEARERS[o.bearer]&&(!o.p2||BEARERS[o.p2.bearer])&&REGIONS[o.region]&&o.region>0&&(o.routes||[]).every(r=>!r||ROUTES[r.id])?o:null},
+    for(const k in S.w)o.w[k]={l:S.w[k].l,evo:S.w[k].evo};if(S.co){const q=S.ps[1];o.p2={bearer:q.bearer,pas:q.pas,hp:q.down>0?q.max*.5:q.hp,max:q.max,logs:q.logs,w:Object.fromEntries(Object.entries(q.w).map(([k,w])=>[k,{l:w.l,evo:w.evo}]))}}for(const i of S.items)if(i.k==='gem')o.bank+=i.v;else o.items.push({k:i.k,x:i.x,z:i.z,t:0});Store.set(Run.slot,o)},
+  peek(slot='run'){const o=Store.get(slot,null);return o&&o.v===1&&BEARERS[o.bearer]&&(!o.p2||BEARERS[o.p2.bearer])&&REGIONS[o.region]&&o.region>0&&(o.routes||[]).every(r=>!r||ROUTES[r.id])&&(slot!=='daily'||o.daily===Daily.today())?o:null},
   // only the journey that wrote the save may end it
-  end(){const o=Store.get('run',null);if(o&&S&&o.seed===S.seed)Store.set('run',null)},
-  load(){const o=Run.peek();if(!o)return false;newRun(o.bearer,false,o.p2&&o.p2.bearer);for(const k of RUNKEYS)if(o[k]!==undefined)S[k]=o[k];if(!LEVELS[S.level])S.level='normal';Object.assign(S.p,o.p);Object.assign(S.b,o.b);
+  end(){const o=Store.get(Run.slot,null);if(o&&S&&o.seed===S.seed)Store.set(Run.slot,null)},
+  load(slot='run'){const o=Run.peek(slot);if(!o)return false;o.oaths=Object.keys(OATHS).filter(k=>Array.isArray(o.oaths)&&o.oaths.includes(k));o.daily=slot==='daily'?o.daily:null;newRun(o.bearer,false,o.p2&&o.p2.bearer,null,o.level,o.oaths,o.daily);for(const k of RUNKEYS)if(o[k]!==undefined)S[k]=o[k];if(!LEVELS[S.level])S.level='normal';Object.assign(S.p,o.p);Object.assign(S.b,o.b);
     S.w={};for(const k in o.w)S.w[k]={l:o.w[k].l,evo:o.w[k].evo,cd:.3};S.items=o.items;rnd=mulberry(o.seed+o.region*977);World.cache.clear();recrew();
     S.b.z=pathZ(S.b.x);S.p.x=S.b.x+4;S.p.z=S.b.z+10;S.p.inv=2;if(o.p2){const q=S.ps[1];Object.assign(q,o.p2);q.w={};for(const k in o.p2.w)q.w[k]={...o.p2.w[k],cd:.3};q.x=S.b.x-2;q.z=S.b.z+12;q.inv=2}S.elite=50*mod('eliteT');S.swarmT=30;S.eventT=8;S.stormT=60*mod('stormT');S.coach=false;return true},
 };
@@ -17,8 +19,8 @@ const LESSONS=[
   {id:'wood',txt:()=>'Stand by a glowing tree to chop it. Away from the beast you slowly freeze',ok:()=>S.ps.some(p=>p.logs>=3)||S.fed>0},
   {id:'feed',txt:()=>'Carry the wood back to the beast to feed the fire',ok:()=>S.fed>=2},
   {id:'folk',when:()=>S.folk.length>0,txt:()=>S.folk.some(f=>f.st===1)?'Lead them back to the beast':'Someone is stranded. Follow the gold arrow and stand in their circle',ok:()=>S.saved.length>0},
-  {id:'roar',when:()=>S.roar>=100,txt:()=>useTouch?'The beast is ready. Tap Roar to flatten everything near it':`The beast is ready. Press <kbd>E</kbd>${shared()?' or <kbd>/</kbd>':''} and it flattens everything near it`,ok:()=>S.roars>0},
-  {id:'dash',when:()=>S.t>25,txt:()=>shared()?'Dash through danger: <kbd>Space</kbd> for player 1, <kbd>Enter</kbd> for player 2':useTouch?'Tap Dash to slip through danger unhurt':'Press <kbd>Space</kbd> to dash through danger unhurt',ok:()=>S.dashes>0||S.t>150},
+  {id:'roar',when:()=>S.roar>=100&&!sworn('hush'),txt:()=>useTouch?'The beast is ready. Tap Roar to flatten everything near it':`The beast is ready. Press <kbd>E</kbd>${shared()?' or <kbd>/</kbd>':''} and it flattens everything near it`,ok:()=>S.roars>0},
+  {id:'dash',when:()=>S.t>25&&!sworn('still'),txt:()=>shared()?'Dash through danger: <kbd>Space</kbd> for player 1, <kbd>Enter</kbd> for player 2':useTouch?'Tap Dash to slip through danger unhurt':'Press <kbd>Space</kbd> to dash through danger unhurt',ok:()=>S.dashes>0||S.t>150},
 ];
 const Coach={
   known:new Set(Store.get('taught',[])),
@@ -44,6 +46,10 @@ const Fate={
     'b:fuel':['The hearth went out, and the cold fire drained the beast.','Fetch wood once the hearth is below half. Trees are often further away than they look.'],
   },
   // [what happened, what to try], or nothing for a key it does not know
+  // the same, without advice an oath rules out
+  tip(key){const t=Fate.tell(key);if(!t)return t;let s=t[1];
+    if(sworn('still'))s=key==='p:king'?'Leave the circle, then keep your distance. The ring that rolls out of it fades before it gets far.':s.replace(' or dash.','.').replace(' If you fall in, dash out at once.','');
+    if(sworn('hush'))s=s.replace(/, and save the roar for [^.]*/,'');return[t[0],s]},
   tell(key){if(Fate.OWN[key])return Fate.OWN[key];const[side,k]=String(key||'').split(':'),own=o=>Object.prototype.hasOwnProperty.call(o,k),p=side==='p';if(!p&&side!=='b')return null;
     if(own(Fate.BOSS))return[`${BOSSES[k].name} did most of the harm${p?'':' to the beast'}.`,p?Fate.BOSS[k]:'Every log you feed the hearth also mends the beast a little. Iron Plates soften the blows.'];
     if(own(Fate.NAMES))return[`${Fate.NAMES[k]} did most of the harm${p?'':' to the beast'}.`,p||k==='gnawer'?Fate.FOE[k]:'Foes turn on the beast when you are far from it. Stay closer, and save the roar for a crowd around it.'];return null},
@@ -59,3 +65,21 @@ const Deeds={
     const shut=Object.keys(BEARERS).filter(k=>!Deeds.open(k));o.boss=Math.max(o.boss,boss);o.folk=Math.max(o.folk,folk);Store.set('meta',META);const l=shut.filter(Deeds.open);if(l.length){S.freed=[...(S.freed||[]),...l];S.cheer=[...(S.cheer||[]),...l]}},
 };
 Deeds.init();
+// One journey a day, the same for everyone whose calendar shows that date. Nothing is fetched: the date decides it all.
+const Daily={
+  today(d=new Date()){return d.getFullYear()*1e4+(d.getMonth()+1)*100+d.getDate()},
+  days:k=>Math.round(Date.UTC(k/1e4|0,(k/100|0)%100-1,k%100)/864e5),
+  mix(l,n){const r=mulberry(n),a=[...l];for(let i=a.length;i-->1;){const j=r()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a},
+  // each hero and each oath comes up once every six days
+  of(key){const n=Daily.days(key),w=Math.floor(n/6),pick=(l,s)=>{const a=Daily.mix(l,w*7919+s),b=Daily.mix(l,(w-1)*7919+s);if(a[0]===b[5])[a[0],a[1]]=[a[1],a[0]];return a[n%6]};
+    return{key,seed:Math.imul(n,48271)>>>1,bearer:pick(Object.keys(BEARERS),11),oath:pick(Object.keys(OATHS),500009)}},
+  // three fixed pairs, one for each fork
+  roads:(key,region)=>Daily.mix(Object.keys(ROUTES),Daily.of(key).seed+77).slice(region*2,region*2+2),
+  name(key,year){return new Date(key/1e4|0,(key/100|0)%100-1,key%100).toLocaleDateString('en-GB',{day:'numeric',month:'long',...(year?{year:'numeric'}:{})})},
+  get mine(){const o=META.daily;return o&&o.day===Daily.today()?o:null},
+  begin(){const d=Daily.of(Daily.today()),o=Daily.mine||{day:d.key,tries:0,score:0,at:0,won:false};o.tries++;META.daily=o;Store.set('meta',META);Store.set('daily',null);return d},
+  score:()=>Math.round(Math.min(REGION_LEN*4,S.b.x)*5+S.bossDone*500+S.kills*2+S.saved.length*150+(S.won?2000+1000*Math.max(0,S.b.hp/S.b.max):0)),
+  // true if this is the best of the day
+  finish(score){const o=META.daily;if(!o||o.day!==S.daily||score<=o.score)return false;Object.assign(o,{score,won:!!S.won,at:S.region});return true},
+  text(o){const d=Daily.of(o.day),n=o.won?4:o.at;return`Emberback daily journey, ${Daily.name(o.day,1)}\n${BEARERS[d.bearer].name}, oath of ${OATHS[d.oath].name}\n${'\u{1F525}'.repeat(n)}${'\u2B1B'.repeat(4-n)} ${o.won?'Reached the dawn':'Reached '+REGIONS[o.at].name.replace(/^The/,'the')}\nScore ${o.score.toLocaleString('en-GB')}\n${SITE}`},
+};

@@ -1,7 +1,7 @@
 // Two players on one screen. S.ps holds the players; S.p, S.w, S.pas, S.hounds and S.bearer always mean the one at S.cur.
 const PCOL=[0xffd890,0x7fd0ff],PCSS=['#ffd890','#9adcff'];
 const REACH_X=60,REACH_Z=40; // how far apart two players may walk
-function mkPlayer(bearer,x,z){const k=META.keeps,B=BEARERS[bearer],hp=B.hp+(k.coat||0)*12;
+function mkPlayer(bearer,x,z,k=META.keeps,frail=1){const B=BEARERS[bearer],hp=Math.round((B.hp+(k.coat||0)*12)*frail);
   return{bearer,x,z,vx:0,vz:0,fx:1,fz:0,hp,max:hp,warm:100,inv:1,dash:0,dashCd:0,dx:0,dz:0,logs:0,lvl:1,xp:0,next:5,hurtT:0,chop:0,feedT:0,moving:0,trailT:0,cold:false,down:0,rez:0,w:{[B.weapon]:{l:1,cd:.3,evo:false}},pas:{},hounds:[]}}
 function seat(s){for(const k of['w','pas','hounds','bearer'])Object.defineProperty(s,k,{get(){return this.ps[this.cur][k]},set(v){this.ps[this.cur][k]=v}});
   Object.defineProperty(s,'p',{get(){return this.ps[this.cur]}});return s}

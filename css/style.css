@@ -63,7 +63,7 @@ h1,h2,h3{font-family:var(--disp);font-weight:700;line-height:1}
 .opts .ic{width:96px;height:96px;padding:20px;border-radius:50%}.opts small{font-size:16px;color:#3a5b68;font-weight:700}.opts h3{font-size:32px;margin:1px 0 6px}.opts p{font-size:18px;line-height:1.25;padding-left:24px;position:relative}.opts p::before{position:absolute;left:2px;font-weight:800}.gain{color:#0d5f4b}.gain::before{content:'+'}.cost{color:#a3114f}.cost::before{content:'\2212'}
 /* title */
 .title{align-items:flex-end;justify-content:space-between;gap:30px;padding:clamp(20px,4vw,56px)}
-.title h1{font-size:clamp(72px,14vw,190px);line-height:.78;letter-spacing:-.02em;text-shadow:0 4px 30px #0b2230aa}
+.title h1{font-size:min(190px,14vw,(92vw - 422px)/5);line-height:.78;letter-spacing:-.02em;text-shadow:0 4px 30px #0b2230aa}
 .title .lead{max-width:30em;font-size:clamp(17px,1.6vw,21px);margin:20px 0;text-shadow:0 1px 8px #0b2230}
 .title aside{width:min(390px,100%);flex:none;background:#10303fe0;border-radius:4px 26px 4px 26px;padding:20px}
 .go{display:block;width:100%;min-height:56px;padding:10px 22px;background:var(--fire);color:#35130f;font:700 27px/1 var(--disp);border-radius:3px 16px 3px 16px}.go:hover{background:var(--gold)}
@@ -90,12 +90,12 @@ h1,h2,h3{font-family:var(--disp);font-weight:700;line-height:1}
  .deal{grid-template-columns:1fr;gap:9px}.deal button{display:grid;grid-template-columns:54px 1fr;column-gap:13px;text-align:left;min-height:0;padding:11px 14px;align-items:start;justify-items:start}.deal .ic{width:54px;height:54px;padding:11px;grid-row:1/5;margin:0}.deal h3{font-size:23px}.deal p{margin:1px 0;font-size:16px}}
 @media(max-width:820px){#coach{bottom:204px;max-width:88vw;font-size:17px;padding:9px 14px}#alert{top:142px;width:74vw;font-size:20px}#hud:has(#boss:not([hidden])) #alert{top:196px}#crew{max-width:96px;gap:2px 7px}.ways{grid-template-columns:52px minmax(0,1fr)}.opts button{grid-template-columns:58px minmax(0,1fr);gap:13px;padding:14px}.opts .ic{width:58px;height:58px;padding:12px}.opts h3{font-size:26px}.opts p{font-size:16px;padding-left:18px}}
 @media(max-width:480px){.keep{grid-template-columns:1fr}.dm div{grid-template-columns:112px 1fr 56px}}
-@media(max-height:560px){.title h1{font-size:64px}.deal button{min-height:0;padding:12px}.deal .ic{width:52px;height:52px;padding:11px;margin-bottom:6px}}
+@media(max-height:560px){.title h1{font-size:min(64px,(100vw - 42px)/5)!important}.deal button{min-height:0;padding:12px}.deal .ic{width:52px;height:52px;padding:11px;margin-bottom:6px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media(max-width:820px){#mate{left:12px;top:118px;width:132px}}@media(max-width:640px){.three,.meet{grid-template-columns:1fr}}
 /* the beast crest */
-.crest{display:block;width:clamp(120px,15vw,190px);aspect-ratio:1;filter:drop-shadow(0 4px 18px #0b223088)}#load .crest{width:clamp(180px,26vw,300px);margin:0 auto 10px;filter:none}.title .crest{margin:0 0 6px -6px}
-@media(max-width:820px){.title .crest{width:64px;margin:0 0 2px -2px}.title{justify-content:flex-start}.title>div{margin-top:auto}}@media(max-width:820px) and (max-height:760px){.title .crest{display:none}}@media(max-height:560px){.title .crest{display:none}}
+.crest{display:block;width:clamp(120px,15vw,190px);aspect-ratio:1;filter:drop-shadow(0 4px 18px #0b223088)}#load .crest{width:clamp(180px,26vw,300px);margin:0 auto 10px;filter:none}.title h1{white-space:nowrap}.title .crest{display:inline-block;width:.8em;margin-left:.08em;vertical-align:-.075em}
+@media(max-width:820px){.title{justify-content:flex-start}.title>div{margin-top:auto}.title h1{font-size:min(max(72px,14vw),(100vw - max(42px,8vw))/5)}}
 /* heroes */
 canvas.pic{position:static;display:block;width:100%;height:auto;aspect-ratio:1;opacity:0;transition:opacity .25s}.pic.in{opacity:1}.pic.shut{filter:brightness(.16) saturate(.4)}
 .heroes{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:12px 0 8px;max-width:430px}.heroes button{position:relative;padding:0;background:color-mix(in srgb,var(--c) 34%,#173f4d);border-radius:3px 13px 3px 13px;overflow:hidden}.heroes button:hover{filter:brightness(1.15)}.heroes .on{background:var(--ice);box-shadow:0 0 0 3px var(--gold)}.heroes .look:not(.on){box-shadow:0 0 0 3px var(--mist)}
@@ -107,6 +107,13 @@ canvas.pic{position:static;display:block;width:100%;height:auto;aspect-ratio:1;o
 /* difficulty */
 .level{max-width:430px;margin-bottom:12px}.level>div{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:3px;background:#0b2230;border-radius:3px 13px 3px 13px}.level button{min-height:40px;font-weight:700;color:var(--mist);border-radius:2px 10px 2px 10px}.level button:not([aria-pressed=true]):hover{background:#1d4a59}.pair{display:flex;gap:8px}.pair .go{flex:1;padding:7px 8px}.level [aria-pressed=true]{background:var(--ice);color:var(--ink)}.level p{min-height:2.5em;margin-top:5px;font-size:15px;line-height:1.25;color:#c3dedd}
 @media(max-width:820px) and (max-height:820px){.title .lead{display:none}.level p{min-height:0}.title .go{min-height:48px}.pair .go small{display:none}}
+/* oaths and the daily journey */
+.level .under{display:flex;gap:10px;align-items:flex-start;padding:0;background:none}.under p{flex:1}.level .under button{flex:none;min-height:36px;margin-top:5px;padding:4px 12px;font-size:15px;background:#1d4a59;color:var(--gold);border-radius:2px 10px 2px 10px}.level .under button:hover{background:#28606f}
+.pair .go{min-width:0}
+.oaths button{border:3px solid transparent}.oaths [aria-pressed=true]{background:#5a2f2a;border-color:var(--fire)}.oaths .st{margin-top:4px;color:var(--mist)}.oaths [aria-pressed=true] .st{color:var(--gold);font-weight:700}
+.today{display:grid;grid-template-columns:150px minmax(0,1fr);gap:20px;align-items:center;margin:16px 0}.today .pic{background:#1d4a59;border-radius:4px 22px 4px 22px}.today h3{font-size:27px}.today h3+p{margin-bottom:8px}.best{margin:12px 0}.best b{font:700 34px/1 var(--disp);color:var(--gold)}
+.share{width:100%;max-width:430px;padding:10px 14px;font:inherit;font-size:16px;color:var(--ink);background:#e4f1ee;border:0;border-radius:3px 14px 3px 14px}
+.still #bDash,.still .bar.dash,.hush #bRoar{display:none!important}@media(max-width:480px){.today{grid-template-columns:96px minmax(0,1fr);gap:14px}}
 /* cards that lead to an evolution, and why a journey ended */
 .deal small.evolve,.mini small.evolve{display:block;padding:5px 11px;font-size:15px;font-weight:800;line-height:1.15;border-radius:2px 9px 2px 9px;background:#ffe3a8;color:#5a2413}.deal small.evolve.now,.mini small.evolve.now{background:#a33627;color:#fff}.mini small.evolve{margin-top:5px;padding:3px 8px}
 .fate{margin:16px 0;padding:12px 18px 14px;background:#e4f1ee;color:var(--ink);border-left:7px solid var(--fire);border-radius:3px 18px 3px 18px}.fate h3{font-size:27px}.fate p{margin-top:4px;font-size:18px;line-height:1.3}

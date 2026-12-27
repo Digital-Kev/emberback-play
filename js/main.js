@@ -1,10 +1,12 @@
 // Input, loop and game flow.
 const keys=new Set(),inp={x:0,z:0,dash:false},inp2={x:0,z:0,dash:false},touch={id:null,x:0,y:0,dx:0,dz:0};let useTouch=matchMedia('(pointer:coarse)').matches,padPrev=[[],[]];
 const Game={
-  start(b,b2,level){Snd.init();R.cine=null;UI.clear();newRun(b,false,b2,null,level);R.reset();UI.play();UI.card(REGIONS[0].name,b2?'One guards the beast. One brings the wood':'Stay in the light. Keep the fire fed',4);keys.clear()},
+  start(b,b2,level,oaths,day){Snd.init();R.cine=null;UI.clear();newRun(b,false,b2,day?day.seed:null,level,oaths,day&&day.key);R.reset();UI.play();UI.card(REGIONS[0].name,b2?'One guards the beast. One brings the wood':'Stay in the light. Keep the fire fed',4);keys.clear()},
   title(){UI.clear();newRun('hunter',true);S.b.x=40;S.b.fuel=95;S.saved=FOLK.slice(0,12).map((name,i)=>({name,role:Object.keys(TRADES)[i%6]}));R.reset();
     R.cine={t:0,dur:1e9,snap:true,ease:0,fn(t,e,l){const por=innerWidth/innerHeight<1,a=1.12+Math.sin(t*.05)*.22,r=por?44:33;e.set(S.b.x+Math.cos(a)*r,por?9:6.5+Math.sin(t*.09)*1.5,S.b.z+Math.sin(a)*r);const f=por?0:7.5;l.set(S.b.x+Math.sin(a)*f+1,por?1:6.2,S.b.z-Math.cos(a)*f)}};UI.title()},
-  resume(){Snd.init();if(!Run.load())return Game.title();R.cine=null;UI.clear();R.reset();UI.play();UI.region(S.region);keys.clear()},
+  // the hero and the oath are given, and the difficulty is always normal
+  daily(){const d=Daily.begin();Game.start(d.bearer,null,'normal',[d.oath],d)},
+  resume(slot){Snd.init();if(!Run.load(slot))return Game.title();R.cine=null;UI.clear();R.reset();UI.play();UI.region(S.region);keys.clear()},
   draftNext(){const relic=S.relic>0;if(!relic&&S.pend<=0){S.mode='play';UI.play();if(S.net){Net.sign('play');if(Net.idle)Game.pause(true)}return}S.mode='draft';S.isRelic=relic;Snd.level();if(S.co){S.cur=0;const a=draft(relic);S.cur=1;const b=draft(relic,a);S.cur=0;if(S.net)Net.dealOut(a,b,relic);else UI.draft(a,relic,b)}else UI.draft(draft(relic),relic)},
   chooseBoth(l){if(S.mode!=='draft')return;Net.record(()=>l.forEach((c,i)=>{S.cur=i;take(c);FX.ring(S.p.x,S.p.z,7,.5,PCOL[i],.15)}));S.cur=0;if(S.isRelic)S.relic--;else S.pend--;Game.draftNext()},
   choose(c){if(S.mode!=='draft')return;take(c);Snd.ui();if(S.isRelic)S.relic--;else S.pend--;const q=S.p;FX.ring(q.x,q.z,7,.5,0xffd890,.15);Game.draftNext()},
@@ -69,5 +71,5 @@ function mood(){
 function loop(t){requestAnimationFrame(loop);const raw=(t-lastT)/1000;lastT=t;if(raw<=0)return;const dt=Math.min(raw,1/24);
   if(raw<.2&&S.mode==='play'&&!S.demo){frames++;slow+=raw;if(frames>=240){if(slow/frames>1/36&&OPT.quality>=1&&!document.hidden){OPT.quality=.5;R.size();UI.say('Detail lowered to keep things smooth')}frames=0;slow=0}}
   tick(dt)}
-window.EB={get S(){return S},Studio,Book,School,Deeds,Net,Dbg,Game,R,FX,UI,step,tick,startBoss,foe,F,World,take,hurtP,META,OPT};
+window.EB={get S(){return S},Studio,Book,School,Deeds,Net,Dbg,Game,Run,Daily,Fate,R,FX,UI,step,tick,startBoss,foe,F,World,take,hurtP,META,OPT};
 Game.title();requestAnimationFrame(loop);if(/^#join-[a-z]{5}$/i.test(location.hash)){Net.view='home';UI.online(location.hash.slice(6).toUpperCase())}document.fonts?.ready.then(()=>{$('load').style.opacity=0;setTimeout(()=>$('load').remove(),900)});

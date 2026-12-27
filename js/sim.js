@@ -14,11 +14,13 @@ const World={
     this.cache.set(key,out);return out},
   near(x,z,rad,cb){for(let i=Math.floor((x-rad)/CH);i<=Math.floor((x+rad)/CH);i++)for(let j=Math.floor((z-rad)/CH);j<=Math.floor((z+rad)/CH);j++)for(const p of this.chunk(i,j))if(!p.gone&&hyp(p.x-x,p.z-z)<rad)cb(p)},
 };
-function newRun(bearer='hunter',demo=false,bearer2=null,seed0=null,level='normal'){
+function newRun(bearer='hunter',demo=false,bearer2=null,seed0=null,level='normal',oaths=[],daily=null){
   World.cache.clear();FX.clear();
-  const k=META.keeps,seed=seed0??((Math.random()*1e9)|0);rnd=mulberry(seed);
-  S=seat({seed,demo,level:LEVELS[level]?level:'normal',harm:{p:{},b:{}},why:'',co:!!bearer2,cur:0,me:0,net:null,felled:null,ps:[mkPlayer(bearer,6,14)],mode:'play',t:0,kills:0,bank:0,en:[],pr:[],es:[],items:[],hz:[],fires:[],folk:[],saved:[],lost:[],crew:{},crewT:9,routes:[],seenRoutes:[],fork:null,thrown:2,heat:0,alert:null,bb:{},pend:0,relic:0,region:0,boss:null,bossDone:0,roar:0,rw:null,spawnA:0,eventT:22,elite:75,swarmT:50,dawn:0,storm:0,stormT:95,chain:0,chainT:0,noFuel:0,dmgBy:{},land:newLand(),coach:!demo&&Coach.on,moved:0,gems:0,fed:0,dashes:0,roars:0,drumT:0,beatT:0,revive:(k.second||0)+(LEVELS[level]||LEVELS.normal).chances,endless:false,won:false,
-    b:{x:0,z:0,hp:1300+(k.salt||0)*100,fuel:88,ph:0,spd:0,yaw:Math.PI/2,roarT:0,shotT:1,mortT:2,hurtT:0,feet:[0,0,0,0]}});S.p.z=pathZ(6)+9;if(bearer2)S.ps.push(mkPlayer(bearer2,1,S.p.z+3));
+  oaths=Object.keys(OATHS).filter(o=>oaths.includes(o));
+  // the daily journey sets keepsakes aside, so everyone starts equal
+  const k=daily?{}:META.keeps,frail=oaths.includes('frail')?OATHS.frail.health:1,seed=seed0??((Math.random()*1e9)|0);rnd=mulberry(seed);
+  S=seat({seed,demo,oaths,daily,relicN:0,level:LEVELS[level]?level:'normal',harm:{p:{},b:{}},why:'',co:!!bearer2,cur:0,me:0,net:null,felled:null,ps:[mkPlayer(bearer,6,14,k,frail)],mode:'play',t:0,kills:0,bank:0,en:[],pr:[],es:[],items:[],hz:[],fires:[],folk:[],saved:[],lost:[],crew:{},crewT:9,routes:[],seenRoutes:[],fork:null,thrown:2,heat:0,alert:null,bb:{},pend:0,relic:0,region:0,boss:null,bossDone:0,roar:0,rw:null,spawnA:0,eventT:22,elite:75,swarmT:50,dawn:0,storm:0,stormT:95,chain:0,chainT:0,noFuel:0,dmgBy:{},land:newLand(),coach:!demo&&Coach.on,moved:0,gems:0,fed:0,dashes:0,roars:0,drumT:0,beatT:0,revive:(k.second||0)+(LEVELS[level]||LEVELS.normal).chances,endless:false,won:false,
+    b:{x:0,z:0,hp:Math.round((1300+(k.salt||0)*100)*(oaths.includes('wound')?OATHS.wound.beast:1)),fuel:88,ph:0,spd:0,yaw:Math.PI/2,roarT:0,shotT:1,mortT:2,hurtT:0,feet:[0,0,0,0]}});S.p.z=pathZ(6)+9;if(bearer2)S.ps.push(mkPlayer(bearer2,1,S.p.z+3,k,frail));
   S.b.max=S.b.hp;
   return S;
 }
@@ -27,16 +29,20 @@ const mins=()=>S.t/60;
 const mod=k=>{const r=!S.endless&&S.routes[S.region];return r&&ROUTES[r.id][k]||1};
 // what the chosen difficulty changes
 const rule=k=>LEVELS[S.level][k];
+const sworn=k=>S.oaths.includes(k),slotW=()=>sworn('few')?OATHS.few.slots:SLOTW;
+const keepsake=k=>S.daily?0:META.keeps[k]||0;
+// cinders are multiplied by this
+const payFor=(level,oaths)=>LEVELS[level].pay*oaths.reduce((s,k)=>s+OATHS[k].pay,1);
 function recrew(){S.crew={};for(const f of S.saved)S.crew[f.role]=(S.crew[f.role]||0)+1}
 const stat={
-  dmg:()=>(1+(S.pas.might||0)*.12)*(1+(S.crew.smith||0)*.05)*(1+(META.keeps.whet||0)*.05),
+  dmg:()=>(1+(S.pas.might||0)*.12)*(1+(S.crew.smith||0)*.05)*(1+keepsake('whet')*.05),
   cd:()=>1/(1+(S.pas.haste||0)*.08),
   area:()=>1+(S.pas.reach||0)*.1,
   spd:()=>(S.beatT>0?1.14:1)*(S.p.wade?.5:1)*8.1*BEARERS[S.bearer].spd*(1+(S.pas.swift||0)*.07),
   mag:()=>4.4*(1+(S.crew.scout||0)*.2)*(1+(S.pas.stone||0)*.35),
-  xp:()=>(BEARERS[S.bearer].xp||1)*mod('xp')*(1+(S.crew.scout||0)*.08)*(1+(S.pas.stone||0)*.06)*(1+(META.keeps.charm||0)*.05),
+  xp:()=>(BEARERS[S.bearer].xp||1)*mod('xp')*(1+(S.crew.scout||0)*.08)*(1+(S.pas.stone||0)*.06)*(1+keepsake('charm')*.05),
   cap:()=>6+(S.pas.axe||0)*2,
-  log:()=>10*(1+(S.pas.axe||0)*.08)*(1+(META.keeps.tinder||0)*.06),
+  log:()=>10*(1+(S.pas.axe||0)*.08)*(1+keepsake('tinder')*.06),
   light:()=>(10+15*Math.pow(S.b.fuel/100,.8))*(1+(S.bb.deep||0)*.08)*(1-S.storm*.28),
 };
 // a hero whose courage fills the roar faster
@@ -204,7 +210,7 @@ function beast(dt){
   for(let i=0;i<4;i++){const off=[0,.5,.75,.25][i];const a=Math.floor(op/TAU*1+off),c=Math.floor(b.ph/TAU+off);if(a!==c){const[x,z]=footPos(i);FX.thud(x,z);
       if(!S.demo){near(x,z,2.3,e=>{if(!e.part)hurt(e,45+mins()*28,0,0,'beast',true)});const l=S.bb.tread||0;if(l){const r=5+l*1.3;near(x,z,r,(e,d)=>hurt(e,18+l*16+mins()*5,(e.x-x)/(d||1)*14,(e.z-z)/(d||1)*14,'beast',true));FX.ring(x,z,r*1.1,.5,0xffa050,.14)}}}}
   if(S.demo)return;
-  if((!S.won||S.endless)&&!S.school){b.fuel=Math.max(0,b.fuel-dt*(1.02+Math.min(.5,mins()*.04))*(1-(S.bb.deep||0)*.14)*(S.gale?1.35:1)*(S.boss?.75:1)*(S.fork?.3:1)*mod('burn')*rule('burn'))}
+  if((!S.won||S.endless)&&!S.school){b.fuel=Math.max(0,b.fuel-dt*(1.02+Math.min(.5,mins()*.04))*(1-(S.bb.deep||0)*.14)*(S.gale?1.35:1)*(S.boss?.75:1)*(S.fork?.3:1)*mod('burn')*rule('burn')*(sworn('hunger')?OATHS.hunger.burn:1))}
   if(b.fuel<=0){S.noFuel+=dt;if(S.noFuel>1){S.noFuel=0;hurtB(9,'fuel')}}
   if(b.fuel<25&&!S.lowSaid){S.lowSaid=true;UI.say('The hearth is dying. Bring emberwood');Snd.warn()}if(b.fuel>40)S.lowSaid=false;
   b.hurtT=Math.max(0,b.hurtT-dt*3);b.roarT=Math.max(0,b.roarT-dt);
@@ -218,7 +224,7 @@ function beast(dt){
   if(!S.boss&&!S.fork&&!S.won&&b.x>=goal&&!S.endless)startBoss();if(S.endless&&!S.boss&&b.x>=S.nextBoss){S.nextBoss=b.x+190;startBoss(['stag','wyrm','king','night'][S.endN++%4],2.2+S.endN*1.1)}
 }
 function doRoar(free){
-  if(!free&&(S.roar<100||S.mode!=='play'))return;if(!free){S.roar=0;S.roars++}S.b.roarT=2;S.rw={x:S.b.x,z:S.b.z,r:0,hit:new Set()};Snd.roar();FX.shake(.9);FX.hit(.06);FX.flash('#ffd9a0',.35);S.b.fuel=Math.min(100,S.b.fuel+6);
+  if(!free&&(S.roar<100||S.mode!=='play'||sworn('hush')))return;if(!free){S.roar=0;S.roars++}S.b.roarT=2;S.rw={x:S.b.x,z:S.b.z,r:0,hit:new Set()};Snd.roar();FX.shake(.9);FX.hit(.06);FX.flash('#ffd9a0',.35);S.b.fuel=Math.min(100,S.b.fuel+6);
   for(let i=0;i<3;i++)FX.ring(S.b.x,S.b.z,40,.85+i*.2,0xffa850,.05,1);for(const s of S.es)s.dead=true;
 }
 function roarWave(dt){const w=S.rw;if(!w)return;w.r+=dt*48;for(const e of S.en)if(!e.dead&&!e.off&&!w.hit.has(e)){const d=hyp(e.x-w.x,e.z-w.z);if(d<w.r+1){w.hit.add(e);hurt(e,60+mins()*15,(e.x-w.x)/d*24,(e.z-w.z)/d*24,'roar',true);e.stun=1.4}}if(w.r>40)S.rw=null}
@@ -229,7 +235,7 @@ function walk(dt,inp){
   const p=S.p,b=S.b;let mx=inp.x,mz=inp.z,ml=hyp(mx,mz);if(ml>1){mx/=ml;mz/=ml}
   p.moving=ml>.1;if(p.moving){const q=Math.min(1,dt*14);p.fx=lerp(p.fx,mx/ml*Math.min(1,ml),q);p.fz=lerp(p.fz,mz/ml*Math.min(1,ml),q);p.ph=(p.ph||0)+dt*11}
   p.dashCd-=dt;p.inv-=dt;p.hurtT=Math.max(0,p.hurtT-dt*3);
-  if(inp.dash&&p.dashCd<=0){const l=ml>.1?ml:hyp(p.fx,p.fz)||1;p.dx=(ml>.1?mx:p.fx)/l;p.dz=(ml>.1?mz:p.fz)/l;const q=hyp(p.dx,p.dz)||1;p.dx/=q;p.dz/=q;p.dash=.2;p.dashMax=p.dashCd=1.5*(1-(S.pas.swift||0)*.08);p.inv=Math.max(p.inv,.32);Snd.dash();S.dashes++;FX.snow(p.x,p.z,12,5,.7)}
+  if(inp.dash&&p.dashCd<=0&&!sworn('still')){const l=ml>.1?ml:hyp(p.fx,p.fz)||1;p.dx=(ml>.1?mx:p.fx)/l;p.dz=(ml>.1?mz:p.fz)/l;const q=hyp(p.dx,p.dz)||1;p.dx/=q;p.dz/=q;p.dash=.2;p.dashMax=p.dashCd=1.5*(1-(S.pas.swift||0)*.08);p.inv=Math.max(p.inv,.32);Snd.dash();S.dashes++;FX.snow(p.x,p.z,12,5,.7)}
   inp.dash=false;
   let sp=stat.spd()*(p.warm<=0?.75:1),vx=mx*sp,vz=mz*sp;if(p.dash>0){p.dash-=dt;vx=p.dx*31;vz=p.dz*31;FX.p(p.x,1.2,p.z,0,1,0,.35,1.3,0xff9a50,{b:1.5})}
   p.x+=vx*dt;p.z+=vz*dt;S.moved+=hyp(vx,vz)*dt;
@@ -273,7 +279,7 @@ function alarm(dt){
 }
 // ---- the road splits after each of the first three bosses ----
 function openFork(){
-  const l=Object.keys(ROUTES).filter(k=>!S.seenRoutes.includes(k)),o=[];while(o.length<2)o.push(l.splice(rnd()*l.length|0,1)[0]);
+  const l=Object.keys(ROUTES).filter(k=>!S.seenRoutes.includes(k)),o=S.daily?Daily.roads(S.daily,S.region):[];while(o.length<2)o.push(l.splice(rnd()*l.length|0,1)[0]);
   S.fork={t:8,opts:o};S.gale=false;S.stormT=60;UI.say('The road splits ahead');
 }
 function takeRoad(i){
@@ -287,7 +293,7 @@ const sweep=a=>{let j=0;for(let i=0;i<a.length;i++)if(!a[i].dead)a[j++]=a[i];a.l
 function step(dt,inp,inp2){
   if(S.mode==='dead'){S.deadT+=dt;moveFoes(dt*.3);return}
   if(S.mode!=='play')return;
-  S.t+=dt;hashAll();
+  S.t+=dt;if(sworn('hush'))S.roar=0;hashAll();
   if(S.demo){beast(dt);return}
   S.storm=lerp(S.storm,S.gale?1:0,Math.min(1,dt*.8));
   eachP((p,i)=>player(dt,i?inp2:inp));helpUp(dt);if((!S.won||S.endless)&&!S.school)director(dt);moveFoes(dt);if(S.boss){S.cur=bossMark(dt);bossStep(dt);S.cur=0}hashAll();land(dt);eachP(()=>weapons(dt));shots(dt);beast(dt);roarWave(dt);people(dt);alarm(dt);if(S.fork)S.fork.t-=dt;
@@ -297,11 +303,13 @@ function step(dt,inp,inp2){
 // ban: the other player's hand, so two picks at once cannot overfill the beast
 function draft(relic,ban){
   const o=[],add=(t,k,w)=>o.push({t,k,w});
+  // in the daily journey the luck of each hand depends only on the day and the level
+  const luck=S.daily?mulberry(S.seed+(relic?5e5+S.relicN++:S.ps[0].lvl-S.pend)*7919):rnd;
   const wn=Object.keys(S.w).length,pn=Object.keys(S.pas).length;
-  for(const k in WEAPONS){const w=S.w[k];if(w){if(w.l<MAXW)add('w',k,3);else if(!w.evo&&S.pas[WEAPONS[k].pair])add('evo',k,40)}else if(wn<SLOTW)add('w',k,S.ps[0].lvl<6?2.6:1.7)}
+  for(const k in WEAPONS){const w=S.w[k];if(w){if(w.l<MAXW)add('w',k,3);else if(!w.evo&&S.pas[WEAPONS[k].pair])add('evo',k,40)}else if(wn<slotW())add('w',k,S.ps[0].lvl<6?2.6:1.7)}
   for(const k in PASSIVES){const l=S.pas[k];if(l?l<MAXP:pn<SLOTP)add('p',k,l?1.8:(Object.keys(S.w).some(w=>WEAPONS[w].pair===k)?2:1.1))}
   const bn=Object.keys(S.bb).length;for(const k in BEASTS){const l=S.bb[k]||0;if(ban&&ban.some(c=>c.t==='b'&&(c.k===k||(!l&&!S.bb[c.k]&&bn>=SLOTB-1))))continue;if(l?l<MAXB:bn<SLOTB)add('b',k,l?1.2:.85)}
-  const r=[];while(r.length<3&&o.length){let s=0;for(const c of o)s+=c.w;let q=rnd()*s,i=0;while((q-=o[i].w)>0&&i<o.length-1)i++;r.push(o.splice(i,1)[0])}
+  const r=[];while(r.length<3&&o.length){let s=0;for(const c of o)s+=c.w;let q=luck()*s,i=0;while((q-=o[i].w)>0&&i<o.length-1)i++;r.push(o.splice(i,1)[0])}
   const fill=[{t:'x',k:'heal'},{t:'x',k:'fuel'},{t:'x',k:'cinder'}];while(r.length<3)r.push(fill[r.length]);
   for(const c of r)c.n=relic&&c.t!=='evo'&&c.t!=='x'?2:1;return r;
 }

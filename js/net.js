@@ -1,7 +1,7 @@
 // Online co-op for two computers. The host (player 1) runs the whole journey. The guest (player 2) draws what the
 // host sends, but walks their own character at once so movement never waits for the network.
 // Nothing the other side sends is trusted: strings lose their markup, numbers must be finite, and names and keys are checked against data.js.
-const NETV=2,SITE='https://digital-kev.github.io/emberback-play/';
+const NETV=3,SITE='https://digital-kev.github.io/emberback-play/';
 const PEERJS={src:'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js',sri:'sha384-x0YgkOr/3UOZP2CRDxGW9e0Q+2Qjyr3uJrm4xU32Y7ZCNAo7Cc7bjhrZMi/dwczu'};
 const Net=(()=>{
   const ABC='BCDFGHJKLMNPQRSTVWXZ',PRE='emberback-play-',has=(o,k)=>Object.prototype.hasOwnProperty.call(o,k),num=(v,d=0)=>typeof v==='number'&&isFinite(v)?v:d,r1=v=>Math.round(v*10)/10,r2=v=>Math.round(v*100)/100,r3=v=>Math.round(v*1000)/1000;
@@ -146,9 +146,9 @@ const Net=(()=>{
   function applySum(m){if(!m)return;for(const k of['t','kills','bossDone','bonus','wonK'])S[k]=num(m[k]);S.won=!!m.won;S.endless=!!m.endless;S.deadBy=['p','c','b'].includes(m.by)?m.by:'b';S.why=Fate.tell(m.why)?m.why:'';S.ps[0].lvl=num(m.lvl,1);S.b.x=num(m.x);S.dmgBy=Object.fromEntries(Object.entries(m.dmg||{}).map(([k,v])=>[k,num(v)]));m.meta&&applyMeta(m.meta)}
   // tells the guest everything needed to draw this journey, at the start or when they come back
   function launch(back){clk+=.001;snd.clear();ev=[];shake=0;const p=S.ps[1];p.far=true;p.sq=0;p.dn=undefined;p.nt=null;
-    send({k:'start',g:++game,c:clk,back:!!back,seed:S.seed,b:S.ps.map(q=>q.bearer),x:S.b.x,region:S.region,routes:S.routes.map(r=>r||0),seen:S.seenRoutes,endless:!!S.endless,won:!!S.won,level:S.level,coach:!!S.coach,boss:S.boss?S.boss.id:0,trees:[...S.felled],at:S.ps.map(q=>[r2(q.x),r2(q.z)]),wp:p.wp||0,meta:meta()});metaS=JSON.stringify(meta())}
+    send({k:'start',g:++game,c:clk,back:!!back,seed:S.seed,b:S.ps.map(q=>q.bearer),x:S.b.x,region:S.region,routes:S.routes.map(r=>r||0),seen:S.seenRoutes,endless:!!S.endless,won:!!S.won,level:S.level,oaths:S.oaths,coach:!!S.coach,boss:S.boss?S.boss.id:0,trees:[...S.felled],at:S.ps.map(q=>[r2(q.x),r2(q.z)]),wp:p.wp||0,meta:meta()});metaS=JSON.stringify(meta())}
   function begin(m){
-    const b=keep(m.b,k=>has(BEARERS,k));if(b.length<2)return;clearTimeout(retryT);tries=0;Snd.init();R.cine=null;UI.clear();newRun(b[0],false,b[1],num(m.seed)|0,has(LEVELS,m.level)?m.level:'normal');
+    const b=keep(m.b,k=>has(BEARERS,k));if(b.length<2)return;clearTimeout(retryT);tries=0;Snd.init();R.cine=null;UI.clear();newRun(b[0],false,b[1],num(m.seed)|0,has(LEVELS,m.level)?m.level:'normal',keep(m.oaths,k=>has(OATHS,k)));
     S.net='guest';S.me=S.cur=1;game=num(m.g);S.region=clamp(num(m.region)|0,0,3);S.routes=(Array.isArray(m.routes)?m.routes:[]).slice(0,4).map(r=>r&&has(ROUTES,r.id)?{id:r.id,side:r.side>0?1:-1}:undefined);S.seenRoutes=keep(m.seen,k=>has(ROUTES,k));S.endless=!!m.endless;S.won=!!m.won;S.coach=Coach.on&&!!m.coach;
     S.felled=new Set(keep(m.trees,t=>typeof t==='string'));World.cache.clear();S.b.x=num(m.x);S.b.z=pathZ(S.b.x);S.ps.forEach((q,i)=>{const a=m.at&&m.at[i]||[];q.x=num(a[0]);q.z=num(a[1])});S.ps[1].wp=num(m.wp);applyMeta(m.meta||{});
     snaps=[];foes.clear();things.clear();minC=num(m.c);est=minC;lastSnap=now();mode0='';seq=0;S.mode='play';
@@ -156,8 +156,8 @@ const Net=(()=>{
     R.reset();UI.play();keys.clear();if(m.back||S.region)UI.region(S.region);else UI.card(REGIONS[0].name,'You are player 2. Stay in the light, and keep the fire fed',4);
   }
   // host: start together, either fresh or from a saved two-player journey
-  function start(cont,level){
-    if(role!=='host'||!open||!mate)return;Snd.init();R.cine=null;UI.clear();if(!cont||!Run.load())newRun(mine,false,mate,null,level);
+  function start(cont,level,oaths){
+    if(role!=='host'||!open||!mate)return;Snd.init();R.cine=null;UI.clear();if(!cont||!Run.load())newRun(mine,false,mate,null,level,oaths);
     S.net='host';S.me=0;S.felled=new Set();lost=null;away=false;launch(false);R.reset();UI.play();keys.clear();if(cont)UI.region(S.region);else UI.card(REGIONS[0].name,'You are player 1. Stay in the light, and keep the fire fed',4);
   }
   const sign=(m,who)=>send({k:'mode',m,who,meta:meta()});

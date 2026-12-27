@@ -20,6 +20,15 @@ const LEVELS={
   normal:{name:'Normal',desc:'The standard journey.',harm:1,cold:1,burn:1,tough:1,chances:0,pay:1,rank:1},
   hard:{name:'Hard',desc:'Harder blows, faster cold and tougher foes, for 50% more cinders.',harm:1.5,cold:1.25,burn:1.15,tough:1.3,chances:0,pay:1.5,rank:2},
 };
+// Handicaps chosen at camp. Each adds its pay to the cinders of the journey, and they stack.
+const OATHS={
+  still:{name:'Steady Feet',desc:'You cannot dash.',pay:.2},
+  hush:{name:'Silent Beast',desc:'The beast never roars.',pay:.15},
+  wound:{name:'Wounded Beast',desc:'The beast has 40% less health.',pay:.3,beast:.6},
+  hunger:{name:'Hungry Fire',desc:'The hearth burns 30% faster.',pay:.2,burn:1.3},
+  few:{name:'Light Pack',desc:'You carry three weapons, not five.',pay:.15,slots:3},
+  frail:{name:'Thin Cloak',desc:'You have 40% less health.',pay:.35,health:.6},
+};
 // Every kind moves and threatens differently.
 const FOES=[
   {id:'shade',  hp:11, spd:4.3, dmg:7,  r:.6, xp:1, mass:1},
