@@ -1,7 +1,7 @@
 // Input, loop and game flow.
 const keys=new Set(),inp={x:0,z:0,dash:false},inp2={x:0,z:0,dash:false},touch={id:null,x:0,y:0,dx:0,dz:0};let useTouch=matchMedia('(pointer:coarse)').matches,padPrev=[[],[]];
 const Game={
-  start(b,b2,level,oaths,day){Snd.init();R.cine=null;UI.clear();newRun(b,false,b2,day?day.seed:null,level,oaths,day&&day.key);R.reset();UI.play();UI.card(REGIONS[0].name,b2?'One guards the beast. One brings the wood':'Stay in the light. Keep the fire fed',4);keys.clear()},
+  start(b,b2,level,oaths,day){Snd.init();R.cine=null;UI.clear();newRun(b,false,b2,day?day.seed:null,level,oaths,day&&day.key,day?[]:[b,b2].map(k=>k?Mastery.kit(k):{}));R.reset();UI.play();UI.card(REGIONS[0].name,b2?'One guards the beast. One brings the wood':'Stay in the light. Keep the fire fed',4);keys.clear()},
   title(){UI.clear();newRun('hunter',true);S.b.x=40;S.b.fuel=95;S.saved=FOLK.slice(0,12).map((name,i)=>({name,role:Object.keys(TRADES)[i%6]}));R.reset();
     R.cine={t:0,dur:1e9,snap:true,ease:0,fn(t,e,l){const por=innerWidth/innerHeight<1,a=1.12+Math.sin(t*.05)*.22,r=por?44:33;e.set(S.b.x+Math.cos(a)*r,por?9:6.5+Math.sin(t*.09)*1.5,S.b.z+Math.sin(a)*r);const f=por?0:7.5;l.set(S.b.x+Math.sin(a)*f+1,por?1:6.2,S.b.z-Math.cos(a)*f)}};UI.title()},
   // the hero and the oath are given, and the difficulty is always normal
@@ -49,6 +49,7 @@ const Dbg={bot:false,
     for(const q of S.land.pools)rep(q.x,q.z,9,q.r+3);const av=S.land.av;if(av&&Math.abs(p.x-av.x)<av.w+2&&p.z>av.f-7){const s=p.x>=av.x?1:-1;x+=s*7}
     const bell=S.land.bells.find(q=>q.st===1&&hyp(q.x-p.x,q.z-p.z)<45),d=hyp(b.x-p.x,b.z-p.z),fol=S.folk.find(f=>f.st===1),wait=S.folk.find(f=>!f.st&&hyp(f.x-p.x,f.z-p.z)<45);let goal=null;const mate=S.ps.find(q=>q.down>0);if(mate)goal=[mate.x,mate.z,3];else
     if(p.warm<40||p.logs>=stat.cap()||fol||(p.logs>=3&&b.fuel<45))goal=[b.x,b.z,1.8];else if(b.fuel<72){let t=null,q=60;World.near(p.x,p.z,45,o=>{if(o.k==='ember'){const m=hyp(o.x-p.x,o.z-p.z)+hyp(o.x-b.x,o.z-b.z)*.6;if(m<q){q=m;t=o}}});if(t)goal=[t.x,t.z,1.7]}if(!goal&&S.alert&&d>9)goal=[b.x,b.z,1.7];if(!goal&&bell)goal=[bell.x,bell.z,1.9];if(!goal&&wait)goal=[wait.x,wait.z,1.7];
+    if(!Dbg.pass&&p.warm>45&&!fol&&!S.alert)goal=Wayside.aim(p)||goal;
     if(goal)att(...goal);else{let g=null,q=14;for(const i of S.items){const m=hyp(i.x-p.x,i.z-p.z)*(i.k==='gem'?1:.4);if(m<q){q=m;g=i}}if(g)att(g.x,g.z,1);if(d>13)att(b.x,b.z,.9)}
     const l=hyp(x,z)||1;inp.x=x/Math.max(1,l);inp.z=z/Math.max(1,l);if(l>4.5&&p.dashCd<=0)inp.dash=true;if(S.roar>=100&&(S.en.length>45||S.boss))Game.roar()},
   // fast-forward without drawing

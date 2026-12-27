@@ -26,7 +26,7 @@ const Studio=(()=>{
     flat(k,x,z,rx,rz=rx,pr=0,col=DANGER,al=.95,th=.1,rot=0){const m=decs[decN];if(!m||rx<=.01)return;decN++;m.visible=true;m.position.set(x,.03+decN*.004,z);m.scale.set(rx,1,rz);m.rotation.y=rot;const u=m.material.uniforms;u.b.value.set(k,pr,th,0);c.set(col).convertLinearToSRGB();u.cc.value.set(c.r,c.g,c.b,al);u.t.value=G.t},
     beam(x1,y1,z1,x2,y2,z2,w,col){if(segN>=160)return;ds.set(x2-x1,y2-y1,z2-z1);const L=ds.length()||.01;dq.setFromUnitVectors(fwd,ds.normalize());dm.compose(dv.set((x1+x2)/2,(y1+y2)/2,(z1+z2)/2),dq,ds.set(w,w,L));segs.setMatrixAt(segN,dm);segs.setColorAt(segN,c.set(col));segN++},
     ground(r,col=0xc4dedf){base.visible=true;base.scale.set(r,1,r);base.position.y=-.5;base.material.color.set(col).multiplyScalar(.5);G.r=r},
-    hero(id,x,z,yaw=0,o={}){hero.visible=true;hero.position.set(x,o.y||0,z);hero.rotation.set(o.lean||0,yaw,0,'YXZ');for(const k in hero.cloaks)hero.cloaks[k].visible=k===id;hero.legs.forEach((l,i)=>l.rotation.x=o.walk?Math.sin(G.t*11+i*Math.PI)*.8:0);hero.arm.rotation.x=Math.sin(G.t*3)*.05-.1;hero.logs.forEach((l,i)=>l.visible=i<(o.logs||0));lamp.position.set(x,3.4,z+.4);lamp.intensity=26},
+    hero(id,x,z,yaw=0,o={}){hero.visible=true;hero.position.set(x,o.y||0,z);hero.rotation.set(o.lean||0,yaw,0,'YXZ');for(const k in hero.cloaks)hero.cloaks[k].visible=k===id;hero.legs.forEach((l,i)=>l.rotation.x=o.walk?Math.sin(G.t*11+i*Math.PI)*.8:0);hero.arm.rotation.x=Math.sin(G.t*3)*.05-.1;hero.gold.visible=!!o.gold;hero.logs.forEach((l,i)=>l.visible=i<(o.logs||0));lamp.position.set(x,3.4,z+.4);lamp.intensity=26},
     beast(x,z,yaw,s,o={}){if(!beast){beast=makeBeast(lit);sc.add(beast)}const w=o.walk?1:0,ph=G.t*1.5;beast.visible=true;beast.scale.setScalar(s);beast.position.set(x,0,z);beast.rotation.y=yaw;const ro=o.roar||0;beast.body.rotation.x=-ro*.16;beast.head.rotation.x=Math.sin(ph*2+1)*.04-ro*.55;beast.head.rotation.y=Math.sin(G.t*.5)*.12;
       beast.legsB.forEach((l,i)=>{const a=ph+[0,.5,.75,.25][i]*TAU,lift=Math.max(0,-Math.sin(a));l.rotation.x=(-Math.cos(a)*.3-lift*.16)*w;l.shin.rotation.x=lift*.75*w});for(const n in beast.gear)beast.gear[n].forEach((l,i)=>{for(const m of l)m.visible=(o.bb&&o.bb[n]||0)>i});
       const S1=Math.sin(yaw),C1=Math.cos(yaw),hx=x-S1*1.3*s,hz=z-C1*1.3*s;for(let i=0;i<16;i++){const k=(G.t*.9+i/16)%1,a=i*2.4,r=1.5*s*(1-k);G.put(i%2?'flame':'flame2',hx+Math.cos(a)*r,(15+k*5)*s,hz+Math.sin(a)*r,i,s*2.1*(1-k*.8))}lamp.position.set(hx,19*s,hz);lamp.intensity=380*s},
@@ -62,7 +62,7 @@ const pic=(k,cls='')=>`<canvas class="pic ${cls}" data-pic="${k}" width="168" he
 const face2=(ax,az,bx,bz)=>Math.atan2(bx-ax,bz-az),ease=k=>k*k*(3-2*k);
 const SCENE={
   heroPic:id=>G=>{G.view(8.2,2.9,1.85,.35,27);G.hero(id,0,0,0)},
-  hero:id=>G=>{G.ground(3.2);G.view(10,3.6,1.75,.3,30);G.hero(id,0,0,0)},
+  hero:id=>G=>{G.ground(3.2);G.view(10,3.6,1.75,.3,30);G.hero(id,0,0,0,{gold:Mastery.rank(id)>3})},
   // stage: the hero in the middle of a few shades, using a weapon exactly as strong as the numbers say
   weapon:(id)=>(G,A)=>{
     const s=WEAPONS[id].s(A.lv||1,!!A.evo),q=A.st,dt=A.dt,R0=13;G.ground(R0,0xbcd8dc);G.view(29,23,.4,0,37);
@@ -133,13 +133,25 @@ const SCENE={
   road:id=>G=>{const r=ROUTES[id],m=mulberry(id.length*77+id.charCodeAt(0));G.ground(12,_c.set(0x9fc0c6).lerp(new T3.Color(r.tint[0]),.55).getHex());G.view(36,19,2.4,.3,33);let n=0;
     for(let i=0;i<r.sets.length;i+=2)for(let j=Math.min(6,Math.ceil(r.sets[i+1]));j--;){const a=n*2.4+m()*.6,d=6.5+m()*3.4;n++;const big=/tower|arch|bone/.test(r.sets[i]);G.put(r.sets[i],Math.cos(a)*(big?6:d),-.1,Math.sin(a)*(big?-6:d),a,big?.7:.7+m()*.3)}
     if(r.wood>1){G.put('ember',-3,0,-2,0,1);G.put('ember',4,0,-4,2,.9)}const f=r.foes?Object.keys(r.foes):[];f.forEach((k,i)=>{for(let j=0;j<(k==='wolf'?4:2);j++)G.put(k,(i?2.6:-2.6)+j*1.5-1,0,1.5+j*1.3,.5,1,{ph:G.t*6+j+i,mv:1})});if(r.eliteT){G.flat(5,0,2,3.6,3.6,0,DANGER,.9);G.put('brute',0,0,2,.4,1.6,{ph:G.t*4,mv:1})}if(r.folkT)['healer','scout','smith'].forEach((k,i)=>G.put('folk_'+k,i*2.2-2.2,0,2,.3,1.25,{ph:G.t*3+i,mv:.35}));if(r.speed){G.beast(0,0,1.2,.5,{walk:1})}},
+  // stops beside the road
+  way:id=>(G,A)=>{const t=A.t,c=t%6,k=ease(clamp(c/1.4,0,1)),R0=3.6;G.ground(9);G.view(25,13,2,.25,32);const x=lerp(7.6,2.7,k),walk=c<1.4,h=clamp((c-1.4)/1.8,0,1),done=c>3.2;
+    if(id==='wisp'){const a=t*1.1,b=a-.75;G.put('gem',Math.cos(a)*5,1.8+Math.sin(t*3)*.3,Math.sin(a)*5,t*4,2.1);G.flat(3,Math.cos(a)*5,Math.sin(a)*5,3.6,3.6,0,0x7dffc8,1);for(let i=0;i<7;i++){const q=a-i*.07;G.put('gem',Math.cos(q)*5,1.7,Math.sin(q)*5,i,.5-i*.06)}G.hero('hunter',Math.cos(b)*5,Math.sin(b)*5,-b,{walk:1});return}
+    if(!done||id==='spring')G.flat(5,0,0,R0,R0,0,GOLD,.95);if(!done&&h>0&&id!=='spring')G.flat(0,0,0,R0*h,R0*h,0,GOLD,.7);
+    if(id==='giant'){G.put('brute',0,done?Math.abs(Math.sin(t*4))*.12:0,0,done?1:.3,1.5,{ph:done?t*4:0,mv:done?1:0,fl:done?0:.1});if(!done)for(let i=0;i<5;i++)G.put('shard',Math.cos(i*1.26+.5)*1.8,-.3,Math.sin(i*1.26+.5)*1.4,i,.55);else G.flat(5,0,0,2.8,2.8,0,DANGER,.9)}
+    else G.put(id,0,0,0,id==='idol'||id==='sled'?.35:0,1);
+    if(done&&(id==='shrine'||id==='beacon')){const y=id==='beacon'?5.4:2.7;for(let i=0;i<12;i++){const q=(t*.9+i/12)%1;G.put(i%2?'flame':'flame2',Math.cos(i*2.4)*.5*(1-q),y+q*2,Math.sin(i*2.4)*.5*(1-q),i,1-q*.8)}G.flat(3,0,0,7,7,0,0xff8a45,.7)}
+    if(id==='spring'){G.flat(3,0,0,4.2,4.2,0,0x66e0d0,1);G.flat(1,0,0,2.3,2.3,(t*.4)%1,0xc8fff4,1,.12);for(let i=0;i<8;i++){const q=(t*.4+i/8)%1;G.put('snowb',Math.cos(i*2)*1.5,q*4,Math.sin(i*2)*1.5,i,.3*(1-q))}}
+    if(done&&id==='sled')for(let i=0;i<5;i++)i<3?G.put('log',-1.4+i*1.2,.5,2.4,t+i,1.1):G.put('wolf',-6.5+(i-3)*1.6,0,-3.5,.9,1,{ph:t*10+i,mv:1});
+    if(done&&id==='camp')for(let i=0;i<2;i++)G.put(i?'folk_healer':'folk_smith',3.6+i*1.5,Math.abs(Math.sin(t*8+i))*.15,2.2,1.2,1.2,{ph:t*8+i,mv:1});
+    if(done&&id==='idol')for(let i=0;i<6;i++){const a=i/6*TAU+t*.1;G.put('shade',Math.cos(a)*7.4,0,Math.sin(a)*7.4,-a-Math.PI/2,1,{ph:t*7+i,mv:1})}
+    G.hero('hunter',done&&id==='giant'?lerp(2.7,6.5,Math.min(1,(c-3.2)*2)):id==='spring'?lerp(7.6,1.2,k):x+.4,id==='spring'?.6:1.4,done&&id==='giant'&&c<3.7?Math.PI/2:-Math.PI/2,{walk:walk||done&&id==='giant'&&c<3.7,logs:EVENTS[id].wood&&!done?Math.ceil(EVENTS[id].wood*(1-h)):0})},
   // the walkthrough
   walk:(G,A)=>{G.ground(15);G.view(43,17,5,.55,34);G.beast(0,0,.9,.8,{walk:1});G.flat(1,0,0,13,13,.96,0xff7a30,3,.06);for(let i=0;i<5;i++){const a=A.t*.12+i*1.25+2;G.put(i%2?'wolf':'shade',Math.cos(a)*14,0,Math.sin(a)*14,-a-Math.PI/2+.6,1.2,{ph:A.t*7+i,mv:1})}G.hero('hunter',9.5,5.5,1.4,{walk:1})},
   wood:(G,A)=>{const c=A.t%8,a=[7.5,1.5],b=[-1.5,2.6];G.ground(12);G.view(34,18,3.2,.1,34);G.beast(-5.5,-1.5,.9,.55);G.flat(1,-5,-1,8,8,.96,0xff7a30,3,.07);G.put('ember',9,-.1,0,.4,1,{rz:c>2&&c<4?Math.sin(A.t*50)*.04:0});G.flat(3,9,0,4,4,0,0xff8a45,.6);const k=c<2?ease(c/2):c<4?1:c<6.5?1-ease((c-4)/2.5):0,back=c>=4;G.hero('hunter',lerp(b[0],a[0],k),lerp(b[1],a[1],k),c>2&&c<4?1.9:back?-Math.PI/2:Math.PI/2,{walk:k>0&&k<1,logs:c<2?0:c<4?Math.floor((c-2)*3):c<6.5?6:Math.max(0,6-Math.floor((c-6.5)*8))})},
   home:(G,A)=>{const c=A.t%6,k=ease(Math.min(1,c/4.6)),x=lerp(9,-2,k),z=lerp(5,3,k);G.ground(12);G.view(34,17,3.6,.1,34);G.beast(-5.5,-1.5,.9,.6,{bb:{tower:2,drum:1}});if(c<.8)G.flat(5,10,5.4,2.6,2.6,0,GOLD,.9);G.hero('hunter',x,z,-Math.PI/2-.2,{walk:c<4.6});['healer','archer','woodcutter'].forEach((f,i)=>G.put('folk_'+f,x+1.8+i*1.5,Math.abs(Math.sin(A.t*9+i))*.12,z+.4*(i%2?1:-1),-Math.PI/2-.2,1.2,{ph:A.t*9+i,mv:1}))},
 };
 // what a picture key means: 'hero:hunter', 'foe:wolf' and so on
-const PICS=k=>{const[a,b]=k.split(':');return{hero:SCENE.heroPic,foe:id=>id==='great'?SCENE.foePic('brute',1.02):SCENE.foePic(id),boss:SCENE.bossPic,folk:SCENE.folkPic,find:id=>(G,A)=>{SCENE.find(id)(G,A);G.ground(.01);const v={gem:[9,1],wood:[15,2.4],heart:[7.5,.9],relic:[9,1.1]}[id];G.view(v[0],v[1]+v[0]*.35,v[1],.3,27)},sign:SCENE.sign,land:i=>SCENE.land(+i),road:SCENE.road}[a](b)};
+const PICS=k=>{const[a,b]=k.split(':');return{hero:SCENE.heroPic,foe:id=>id==='great'?SCENE.foePic('brute',1.02):SCENE.foePic(id),boss:SCENE.bossPic,folk:SCENE.folkPic,find:id=>(G,A)=>{SCENE.find(id)(G,A);G.ground(.01);const v={gem:[9,1],wood:[15,2.4],heart:[7.5,.9],relic:[9,1.1]}[id];G.view(v[0],v[1]+v[0]*.35,v[1],.3,27)},sign:SCENE.sign,land:i=>SCENE.land(+i),road:SCENE.road,way:id=>(G,A)=>{if(id==='wisp'){G.view(9,3.4,1.7,.3,27);G.put('gem',0,1.8,0,.4,2.6);G.flat(3,0,0,2.6,2.6,0,0x7dffc8,1.4);for(let i=1;i<6;i++)G.put('gem',-i*.42,1.8+Math.sin(i)*.25,-i*.3,i,1.1-i*.17);return}SCENE.way(id)(G,{...A,t:.7});G.ground(.01);G.view(17,7.5,id==='beacon'||id==='idol'?2.8:1.8,.25,30)}}[a](b)};
 
 // ---- words ----
 const FOEBOOK={
@@ -165,7 +177,7 @@ const SIGNBOOK={
   wave:['Rolling ring','A shockwave rolling outwards. You cannot outrun it.','Dash through it as it reaches you.'],
   orb:['Magenta orb','A shot in flight. It hurts and chills you.','Step between them. A roar clears them all.'],
   pink:['Dashed magenta ring','Marks a great one. The same ring marks foes that are biting the beast.','Deal with these first.'],
-  gold:['Dashed gold ring','Stand inside and wait. It rescues a person or silences a bell.','Stay until the circle is full.'],
+  gold:['Dashed gold ring','Stand inside and wait. It rescues a person, silences a bell or wakes a stop beside the road.','Stay until the circle is full.'],
   violet:['Violet ring','A warden is shielding everything inside. Foes with a violet glow are shielded.','Find the warden in the middle.'],
   light:['The firelight','The coral ring on the snow. Inside it you warm up, and outside it you freeze.','It shrinks as the fire burns down, so feed the hearth.'],
 };
@@ -200,7 +212,7 @@ const Book=(()=>{
   const word=(d,tip)=>`<p>${d}</p>${tip?`<p class="tip">${tip}</p>`:''}`;
   const CH={
     heroes:{name:'Heroes',intro:'Who carries the torch. Three are ready from the start, and three are earned.',list:()=>Object.keys(BEARERS),pic:k=>pic('hero:'+k,Deeds.open(k)?'':'shut'),title:k=>BEARERS[k].name,scene:SCENE.hero,turn:1,
-      body:k=>{const B=BEARERS[k],q=B.need,ok=Deeds.open(k);return`${ok?'':`<p class="goal"><b>Locked.</b> ${q.goal} Best so far: ${Deeds.got(k)} of ${q.n}.</p>`}<p>${B.desc}</p><div class="bars">${bar('Health',B.hp/140)}${bar('Speed',(B.spd-.8)/.3)}</div><p class="tip">${WEAPONS[B.weapon].name}: ${WEAPONS[B.weapon].desc}</p>${q&&ok?'<p class="won">You earned this hero.</p>':''}`}},
+      body:k=>{const B=BEARERS[k],q=B.need,ok=Deeds.open(k);return`${ok?'':`<p class="goal"><b>Locked.</b> ${q.goal} Best so far: ${Deeds.got(k)} of ${q.n}.</p>`}<p>${B.desc}</p><div class="bars">${bar('Health',B.hp/140)}${bar('Speed',(B.spd-.8)/.3)}</div><p class="tip">${WEAPONS[B.weapon].name}: ${WEAPONS[B.weapon].desc}</p><h4>Mastery</h4><ul class="gifts"><li><b>${RANKS[0]} points:</b> start with ${WEAPONS[B.alt].name} if you like.</li>${[1,2].map(t=>`<li><b>${RANKS[t]} points:</b> ${TALENTS[k+t].name}. ${TALENTS[k+t].desc}</li>`).join('')}<li><b>${RANKS[3]} points:</b> a golden mantle.</li></ul><p class="fact">Rank ${Mastery.rank(k)} of ${RANKS.length}, with ${Mastery.points(k)} points. One talent is carried at a time.</p>${q&&ok?'<p class="won">You earned this hero.</p>':''}`}},
     foes:{name:'Foes',intro:'What comes out of the dark, in the order you meet it.',list:()=>[...WAVES.map(w=>w[1]),'great'],pic:k=>pic('foe:'+k),title:k=>FOEBOOK[k][0],scene:SCENE.foe,
       body:k=>{const f=FOES[F[k]],w=WAVES.find(w=>w[1]===k);return word(FOEBOOK[k][1],FOEBOOK[k][2])+(f?`<div class="bars">${bar('Health',Math.sqrt(f.hp/95))}${bar('Speed',f.spd/7.6)}${bar('Harm',f.dmg/20)}</div><p class="fact">Can appear from ${when(w[0])}. Foes grow stronger as time passes.</p>`:'<p class="fact">The first one comes after about 1:15, then roughly one a minute.</p>')}},
     bosses:{name:'Great foes',intro:'One guards the end of each land. Each grows furious twice as it weakens.',list:()=>REGIONS.map(r=>r.boss),pic:k=>pic('boss:'+k),title:k=>BOSSES[k].name,scene:SCENE.boss,turn:1,
@@ -215,6 +227,7 @@ const Book=(()=>{
     signs:{name:'Signs',intro:'Colours keep their meaning everywhere. Magenta hurts, gold helps and violet shields.',list:()=>Object.keys(SIGNBOOK),pic:mark,title:k=>SIGNBOOK[k][0],scene:SCENE.sign,body:k=>word(SIGNBOOK[k][1],SIGNBOOK[k][2])},
     lands:{name:'Lands',intro:'The journey crosses four lands, always in this order.',list:()=>REGIONS.map((_,i)=>String(i)),pic:k=>pic('land:'+k),title:k=>REGIONS[k].name,scene:k=>SCENE.land(+k),body:k=>word(LANDBOOK[k][0],LANDBOOK[k][1])+`<p class="fact">${BOSSES[REGIONS[k].boss].name} waits at the end.</p>`},
     roads:{name:'Roads',intro:'After each of the first three great foes the road splits, and you choose one of two.',list:()=>Object.keys(ROUTES),pic:k=>`<span class="ic" style="background:#${ROUTES[k].tint[0].toString(16)};color:var(--ink)">${icon(k)}</span>`,title:k=>ROUTES[k].name,scene:SCENE.road,turn:1,body:k=>`<p class="gain">${ROUTES[k].gain}</p><p class="cost">${ROUTES[k].cost}</p>`},
+    stops:{name:'Stops',intro:'Gold rings beside the road. Five of these wait on each journey, and you can always walk past.',list:()=>Object.keys(EVENTS),pic:k=>pic('way:'+k),title:k=>EVENTS[k].name,scene:SCENE.way,turn:1,body:k=>{const E=EVENTS[k];return`<p>${E.wood?`Stand in the ring with wood. It needs ${E.wood} logs, and you can bring them in several trips.`:E.hold?`Stand in the ring for ${E.hold<2?'a moment':Math.round(E.hold)+' seconds'}.`:k==='wisp'?'Chase the light and touch it.':'Stand in the water.'}</p><p class="gain">${E.gain}</p><p class="cost">${E.cost}</p>`}},
   };
   const partner=p=>Object.keys(WEAPONS).find(w=>WEAPONS[w].pair===p);
   const cur=()=>{const l=CH[ch].list();return l.includes(at[ch])?at[ch]:l[0]};

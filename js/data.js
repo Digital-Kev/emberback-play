@@ -83,13 +83,30 @@ const BEASTS={
 };
 const MAXW=6,MAXP=5,MAXB=4,SLOTW=5,SLOTP=6,SLOTB=4;
 const BEARERS={
-  hunter:{name:'The Hunter',weapon:'brand',desc:'Quick on the snow. Starts with Firebrand.',hp:100,spd:1.1,col:0xe2553a},
-  smith:{name:'The Smith',weapon:'pulse',desc:'Hard to put down. Starts with Hearth Pulse.',hp:140,spd:.97,col:0xe8a33d},
-  seer:{name:'The Seer',weapon:'storm',desc:'Learns faster. Starts with Storm Antler.',hp:85,spd:1.02,xp:1.15,col:0xf2e6cf},
+  hunter:{name:'The Hunter',weapon:'brand',alt:'trail',desc:'Quick on the snow. Starts with Firebrand.',hp:100,spd:1.1,col:0xe2553a},
+  smith:{name:'The Smith',weapon:'pulse',alt:'coal',desc:'Hard to put down. Starts with Hearth Pulse.',hp:140,spd:.97,col:0xe8a33d},
+  seer:{name:'The Seer',weapon:'storm',alt:'lance',desc:'Learns faster. Starts with Storm Antler.',hp:85,spd:1.02,xp:1.15,col:0xf2e6cf},
   // earned heroes. need: k is a record kept in Deeds (journey.js), n is how much of it
-  lamp:{name:'The Lamplighter',weapon:'ring',desc:'The cold bites 35% slower, and foes that get close are scorched. Starts with Lantern Ring.',hp:110,spd:1,cold:.65,col:0x3fa79a,need:{k:'boss',n:1,goal:'Defeat the Pale Stag, the first great foe.'}},
-  keeper:{name:'The Houndkeeper',weapon:'hound',desc:'Rescues people twice as fast. Starts with Ash Hounds.',hp:95,spd:1.06,rescue:2,col:0x9a6bb0,need:{k:'folk',n:8,goal:'Have 8 rescued people aboard in one journey.'}},
-  dawn:{name:'The Dawnguard',weapon:'lance',desc:'The roar fills 25% faster. Starts with Sunlance.',hp:115,spd:.99,roar:1.25,col:0x3f6fc4,need:{k:'boss',n:3,goal:'Defeat the Bell King, the third great foe.'}},
+  lamp:{name:'The Lamplighter',weapon:'ring',alt:'storm',desc:'The cold bites 35% slower, and foes that get close are scorched. Starts with Lantern Ring.',hp:110,spd:1,cold:.65,col:0x3fa79a,need:{k:'boss',n:1,goal:'Defeat the Pale Stag, the first great foe.'}},
+  keeper:{name:'The Houndkeeper',weapon:'hound',alt:'brand',desc:'Rescues people twice as fast. Starts with Ash Hounds.',hp:95,spd:1.06,rescue:2,col:0x9a6bb0,need:{k:'folk',n:8,goal:'Have 8 rescued people aboard in one journey.'}},
+  dawn:{name:'The Dawnguard',weapon:'lance',alt:'pulse',desc:'The roar fills 25% faster. Starts with Sunlance.',hp:115,spd:.99,roar:1.25,col:0x3f6fc4,need:{k:'boss',n:3,goal:'Defeat the Bell King, the third great foe.'}},
+};
+// What a hero gains by being played. Points come from every journey, and only one talent is carried at a time.
+// steps: points needed for the second weapon, the first talent, the second talent and the golden mantle
+const RANKS=[10,30,60,100];
+const TALENTS={
+  hunter1:{name:'Long stride',desc:'Your dash returns 25% sooner.'},
+  hunter2:{name:'Sparks at heel',desc:'Your dash leaves burning ground behind you.'},
+  smith1:{name:'Field repairs',desc:'Each log you feed the hearth mends the beast three times as much.'},
+  smith2:{name:'Tempered',desc:'Blows hurt 30% less while you are below half health.'},
+  seer1:{name:'Far sight',desc:'You pick things up from 40% farther away.'},
+  seer2:{name:'Clear eye',desc:'Your attacks strike for double damage twice as often.'},
+  lamp1:{name:'Long wick',desc:'The firelight reaches 12% farther.'},
+  lamp2:{name:'Lamp oil',desc:'You deal 12% more damage while you stand in the firelight.'},
+  keeper1:{name:'Pack spirit',desc:'You deal 1.5% more damage for each person aboard.'},
+  keeper2:{name:'Warm welcome',desc:'Each person you bring home restores 40 of your health.'},
+  dawn1:{name:'Rallying cry',desc:'The roar restores 30% health and all warmth to every player.'},
+  dawn2:{name:'Vanguard',desc:'You deal 20% more damage to great foes and great ones.'},
 };
 const KEEPS={
   coat:{name:'Mended coat',desc:'+12 health',max:5,cost:40},
@@ -118,6 +135,18 @@ const ROUTES={
   wolves:{name:'The Wolf Road',gain:'You learn 35% more',cost:'More foes, and most of them are wolves',icon:'wolves',xp:1.35,spawn:1.15,foes:{wolf:14},sets:['pine',5,'dead',3,'rock',1.6],tint:[0x7f93ad,.4]},
   field:{name:'The Old Battlefield',gain:'A relic waits ahead, and the roar fills 40% faster',cost:'Brutes and wardens still hold the ground',icon:'field',roar:1.4,relic:1,foes:{brute:2.6,warden:2},sets:['arch',.5,'tower',.25,'dead',2.4,'rock',1.8],tint:[0xb79a92,.4]},
 };
+// Stops beside the road. Each is a choice: leave the beast for a moment, or walk on past.
+// wood: logs it needs. hold: seconds to stand in the ring. ask: what to do. done: said when it is finished
+const EVENTS={
+  shrine:{name:'Old shrine',wood:4,ask:'An old shrine. Bring it 4 wood',gain:'Heals you fully, and mends a quarter of the beast',cost:'4 wood',done:'The shrine wakes. You and the beast are mended'},
+  beacon:{name:'Dead beacon',wood:5,ask:'A dead beacon. Bring it 5 wood',gain:'Burns while the beast walks past, keeping you warm and scorching foes around it',cost:'5 wood',done:'The beacon burns. Foes near it burn too'},
+  sled:{name:'Broken sled',hold:1.6,ask:'A broken sled. Search it, but wolves are near',gain:'Wood, shards, a warm light and 12 cinders',cost:'A wolf pack is waiting',done:'Supplies! The wolves have seen you'},
+  giant:{name:'Frozen giant',hold:1.6,ask:'A frozen giant. Wake it, if you dare',gain:'It drops a relic when it falls',cost:'You have to beat a great brute',done:'The giant wakes'},
+  camp:{name:'Buried camp',hold:7,ask:'A buried camp. Dig out two people',gain:'Two people at once, ready to follow you',cost:'Digging takes time, and foes come at the noise',done:'Two are free. Lead them to the beast'},
+  spring:{name:'Hot spring',ask:'A hot spring. Rest in it to heal',gain:'Restores up to 80 health and keeps you warm',cost:'You stand still while the beast walks on',done:'The spring has cooled'},
+  wisp:{name:'Wandering light',ask:'A wandering light. Catch it before it fades',gain:'A burst of green shards',cost:'It runs from you, and it fades in 30 seconds',done:'You caught the light'},
+  idol:{name:'Bone idol',hold:1.6,ask:'A bone idol. Touch it for a bargain',gain:'You learn twice as fast for 45 seconds',cost:'Far more foes come while it lasts',done:'The idol wakes. More foes, and twice the learning'},
+};
 const FOLK='Oda Bram Ysolt Tam Wren Halla Pike Edda Rook Sunniva Corin Marta Elk Juna Osric Fenn Liv Anselm Bettany Isko Dagny Perrin Tove Ulric Maren Hob Sigrid Petra Joss Ailsa Bodil Cass Emeric Runa Tilda Wystan Greta Nils Orla Teague'.split(' ');
 const ICON={
   brand:'M5 19 14 10M14 10c-1-4 2-7 5-7 0 4-1 7-5 7ZM5 15l4 4',ring:'M12 4a8 8 0 1 0 .1 0M12 2v4M4 16l3-2M20 16l-3-2',
@@ -143,4 +172,4 @@ const pathZ=x=>{let z=Math.sin(x*.012)*14+Math.sin(x*.031)*5;const r=S&&S.routes
 const mulberry=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const Store={get(k,d){try{return JSON.parse(localStorage.getItem('emberback.'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('emberback.'+k,JSON.stringify(v))}catch{}}};
 const OPT=Object.assign({music:.6,sfx:.8,shake:!matchMedia('(prefers-reduced-motion:reduce)').matches,quality:1},Store.get('opt',{}));
-const META=Object.assign({cinders:0,keeps:{},best:null,wins:0,deeds:{}},Store.get('meta',{}));
+const META=Object.assign({cinders:0,keeps:{},best:null,wins:0,deeds:{},mastery:{},kits:{}},Store.get('meta',{}));

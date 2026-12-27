@@ -1,12 +1,12 @@
 // Online co-op for two computers. The host (player 1) runs the whole journey. The guest (player 2) draws what the
 // host sends, but walks their own character at once so movement never waits for the network.
 // Nothing the other side sends is trusted: strings lose their markup, numbers must be finite, and names and keys are checked against data.js.
-const NETV=3,SITE='https://digital-kev.github.io/emberback-play/';
+const NETV=4,SITE='https://digital-kev.github.io/emberback-play/';
 const PEERJS={src:'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js',sri:'sha384-x0YgkOr/3UOZP2CRDxGW9e0Q+2Qjyr3uJrm4xU32Y7ZCNAo7Cc7bjhrZMi/dwczu'};
 const Net=(()=>{
   const ABC='BCDFGHJKLMNPQRSTVWXZ',PRE='emberback-play-',has=(o,k)=>Object.prototype.hasOwnProperty.call(o,k),num=(v,d=0)=>typeof v==='number'&&isFinite(v)?v:d,r1=v=>Math.round(v*10)/10,r2=v=>Math.round(v*100)/100,r3=v=>Math.round(v*1000)/1000;
   const read=t=>JSON.parse(t,(k,v)=>k==='__proto__'?undefined:typeof v==='string'?v.slice(0,200).replace(/[<>&"`]/g,''):typeof v==='number'&&!isFinite(v)?0:v);
-  let peer=null,conn=null,fast=null,role=null,code='',mine='hunter',mate=null,open=false,heard=0,rtt=.08,beat=0,beatAt=0,tries=0,retryT=0,epoch=0;
+  let peer=null,conn=null,fast=null,role=null,code='',mine='hunter',mate=null,mateKit={},open=false,heard=0,rtt=.08,beat=0,beatAt=0,tries=0,retryT=0,epoch=0;
   let game=0,clk=0,sendT=0,metaT=0,metaS='',ids=0,seq=0,lost=null,held=false,away=false,picks=[],deal=0,wantRoar=false; // host
   let snaps=[],est=0,minC=0,lastSnap=0,inT=0,foes=new Map(),things=new Map(),quiet=false,mode0='';           // guest
   const now=()=>performance.now();
@@ -37,7 +37,7 @@ const Net=(()=>{
   function wire(c){
     conn=c;open=false;const e=++epoch;laneT=0;
     const up=()=>{if(e!==epoch||open)return;open=true;heard=now();try{fast=c.peerConnection.createDataChannel('fast',{negotiated:true,id:100,ordered:false,maxRetransmits:0});fast.binaryType='arraybuffer';fast.onmessage=m=>e===epoch&&arrive(m.data,true)}catch{fast=null}
-      if(role==='guest')send({k:'hello',v:NETV,b:mine})};
+      if(role==='guest')send({k:'hello',v:NETV,b:mine,kit:Mastery.kit(mine)})};
     c.on('data',d=>e===epoch&&arrive(d,false));c.on('open',up);if(c.open)up();c.on('close',()=>e===epoch&&drop('gone'));c.on('error',()=>e===epoch&&drop('gone'));
     clearInterval(beat);beatAt=now();beat=setInterval(pulse,500);
   }
@@ -98,7 +98,7 @@ const Net=(()=>{
     if(m.k==='in'){if(!p||m.g!==game||!(m.n>num(p.sq)))return;p.sq=m.n;if(m.w===(p.wp||0)&&[m.x,m.z,m.fx,m.fz].every(v=>typeof v==='number')){const q=S.b,d=hyp(m.x-q.x,m.z-q.z);if(d<82)p.nt={x:m.x,z:m.z,fx:clamp(m.fx,-1,1),fz:clamp(m.fz,-1,1),mv:!!m.m}}
       if(p.dn===undefined)p.dn=m.d;if(m.d!==p.dn){p.dn=m.d;if(S.mode==='play'&&!(p.down>0)){p.dash=.2;p.inv=Math.max(p.inv,.32);p.dashMax=p.dashCd=1.4;if(hyp(p.x-S.ps[0].x,p.z-S.ps[0].z)<45)Snd.dash();FX.snow(p.x,p.z,12,5,.7)}}return}
     if(m.k==='hello'){
-      if(m.v!==NETV){send({k:'no',why:'version'});return}mate=has(BEARERS,m.b)?m.b:'hunter';away=false;send({k:'welcome',b:mine});
+      if(m.v!==NETV){send({k:'no',why:'version'});return}mate=has(BEARERS,m.b)?m.b:'hunter';mateKit=Mastery.clean(m.kit);away=false;send({k:'welcome',b:mine});
       if(S.net==='host'&&S.mode!=='over'&&!S.demo){const was=lost;lost=null;if(S.mode==='win'){send({k:'wait'});return}launch(true);if(was&&S.mode==='pause'){for(const q of S.ps)q.inv=Math.max(q.inv,2);S.mode='play';UI.play();sign('play');UI.say('Player 2 is back')}else if(S.mode==='pause')sign('pause')}
       else{lost=null;if(S.net==='host'){UI.say('Player 2 is here')}else see('host')}return}
     if(!p)return;
@@ -142,22 +142,22 @@ const Net=(()=>{
     S.ps.forEach((q,i)=>{const w={};for(const[k,l,e]of keep(m.w&&m.w[i],a=>Array.isArray(a)&&has(WEAPONS,a[0])))w[k]=Object.assign(q.w[k]||{cd:1},{l:clamp(num(l)|0,1,MAXW),evo:!!e});q.w=w;q.pas=levels(m.pas&&m.pas[i],PASSIVES,MAXP)});
     S.bb=levels(m.bb,BEASTS,MAXB);S.saved=keep(m.sv,a=>Array.isArray(a)&&FOLK.includes(a[0])&&has(TRADES,a[1])).map(a=>({name:a[0],role:a[1]}));S.lost=keep(m.lost,n=>FOLK.includes(n));recrew();for(const k of['gems','fed','roars','helped'])S[k]=num(m[k]);
   }
-  const sum=()=>({t:S.t,kills:S.kills,bossDone:S.bossDone,bonus:S.bonus||0,wonK:S.wonK||0,won:!!S.won,endless:!!S.endless,by:S.deadBy||'',why:S.why,lvl:S.ps[0].lvl,x:S.b.x,dmg:Object.fromEntries(Object.entries(S.dmgBy).map(([k,v])=>[k,Math.round(v)])),meta:meta()});
-  function applySum(m){if(!m)return;for(const k of['t','kills','bossDone','bonus','wonK'])S[k]=num(m[k]);S.won=!!m.won;S.endless=!!m.endless;S.deadBy=['p','c','b'].includes(m.by)?m.by:'b';S.why=Fate.tell(m.why)?m.why:'';S.ps[0].lvl=num(m.lvl,1);S.b.x=num(m.x);S.dmgBy=Object.fromEntries(Object.entries(m.dmg||{}).map(([k,v])=>[k,num(v)]));m.meta&&applyMeta(m.meta)}
+  const sum=()=>({t:S.t,kills:S.kills,bossDone:S.bossDone,bonus:S.bonus||0,wonK:S.wonK||0,ways:S.ways,won:!!S.won,endless:!!S.endless,by:S.deadBy||'',why:S.why,lvl:S.ps[0].lvl,x:S.b.x,dmg:Object.fromEntries(Object.entries(S.dmgBy).map(([k,v])=>[k,Math.round(v)])),meta:meta()});
+  function applySum(m){if(!m)return;for(const k of['t','kills','bossDone','bonus','wonK'])S[k]=num(m[k]);S.ways=keep(m.ways,k=>has(EVENTS,k));S.won=!!m.won;S.endless=!!m.endless;S.deadBy=['p','c','b'].includes(m.by)?m.by:'b';S.why=Fate.tell(m.why)?m.why:'';S.ps[0].lvl=num(m.lvl,1);S.b.x=num(m.x);S.dmgBy=Object.fromEntries(Object.entries(m.dmg||{}).map(([k,v])=>[k,num(v)]));m.meta&&applyMeta(m.meta)}
   // tells the guest everything needed to draw this journey, at the start or when they come back
   function launch(back){clk+=.001;snd.clear();ev=[];shake=0;const p=S.ps[1];p.far=true;p.sq=0;p.dn=undefined;p.nt=null;
-    send({k:'start',g:++game,c:clk,back:!!back,seed:S.seed,b:S.ps.map(q=>q.bearer),x:S.b.x,region:S.region,routes:S.routes.map(r=>r||0),seen:S.seenRoutes,endless:!!S.endless,won:!!S.won,level:S.level,oaths:S.oaths,coach:!!S.coach,boss:S.boss?S.boss.id:0,trees:[...S.felled],at:S.ps.map(q=>[r2(q.x),r2(q.z)]),wp:p.wp||0,meta:meta()});metaS=JSON.stringify(meta())}
+    send({k:'start',g:++game,c:clk,back:!!back,seed:S.seed,b:S.ps.map(q=>q.bearer),tal:S.ps.map(q=>q.tal),gold:S.ps.map(q=>q.gold?1:0),x:S.b.x,region:S.region,routes:S.routes.map(r=>r||0),seen:S.seenRoutes,endless:!!S.endless,won:!!S.won,level:S.level,oaths:S.oaths,coach:!!S.coach,boss:S.boss?S.boss.id:0,trees:[...S.felled],at:S.ps.map(q=>[r2(q.x),r2(q.z)]),wp:p.wp||0,meta:meta()});metaS=JSON.stringify(meta())}
   function begin(m){
     const b=keep(m.b,k=>has(BEARERS,k));if(b.length<2)return;clearTimeout(retryT);tries=0;Snd.init();R.cine=null;UI.clear();newRun(b[0],false,b[1],num(m.seed)|0,has(LEVELS,m.level)?m.level:'normal',keep(m.oaths,k=>has(OATHS,k)));
     S.net='guest';S.me=S.cur=1;game=num(m.g);S.region=clamp(num(m.region)|0,0,3);S.routes=(Array.isArray(m.routes)?m.routes:[]).slice(0,4).map(r=>r&&has(ROUTES,r.id)?{id:r.id,side:r.side>0?1:-1}:undefined);S.seenRoutes=keep(m.seen,k=>has(ROUTES,k));S.endless=!!m.endless;S.won=!!m.won;S.coach=Coach.on&&!!m.coach;
-    S.felled=new Set(keep(m.trees,t=>typeof t==='string'));World.cache.clear();S.b.x=num(m.x);S.b.z=pathZ(S.b.x);S.ps.forEach((q,i)=>{const a=m.at&&m.at[i]||[];q.x=num(a[0]);q.z=num(a[1])});S.ps[1].wp=num(m.wp);applyMeta(m.meta||{});
+    S.felled=new Set(keep(m.trees,t=>typeof t==='string'));World.cache.clear();S.b.x=num(m.x);S.b.z=pathZ(S.b.x);S.ps.forEach((q,i)=>{const a=m.at&&m.at[i]||[];q.x=num(a[0]);q.z=num(a[1])});S.ps.forEach((q,i)=>{const t=m.tal&&m.tal[i];q.tal=has(TALENTS,t)?t:'';q.gold=!!(m.gold&&m.gold[i])});S.ps[1].wp=num(m.wp);applyMeta(m.meta||{});
     snaps=[];foes.clear();things.clear();minC=num(m.c);est=minC;lastSnap=now();mode0='';seq=0;S.mode='play';
     if(m.boss&&has(BOSSES,m.boss)){quiet=true;try{startBoss(m.boss)}finally{quiet=false}}
     R.reset();UI.play();keys.clear();if(m.back||S.region)UI.region(S.region);else UI.card(REGIONS[0].name,'You are player 2. Stay in the light, and keep the fire fed',4);
   }
   // host: start together, either fresh or from a saved two-player journey
   function start(cont,level,oaths){
-    if(role!=='host'||!open||!mate)return;Snd.init();R.cine=null;UI.clear();if(!cont||!Run.load())newRun(mine,false,mate,null,level,oaths);
+    if(role!=='host'||!open||!mate)return;Snd.init();R.cine=null;UI.clear();if(!cont||!Run.load())newRun(mine,false,mate,null,level,oaths,null,[Mastery.kit(mine),mateKit]);
     S.net='host';S.me=0;S.felled=new Set();lost=null;away=false;launch(false);R.reset();UI.play();keys.clear();if(cont)UI.region(S.region);else UI.card(REGIONS[0].name,'You are player 1. Stay in the light, and keep the fire fed',4);
   }
   const sign=(m,who)=>send({k:'mode',m,who,meta:meta()});
@@ -186,13 +186,13 @@ const Net=(()=>{
   const HK=['disc','line','wave'],WP=k=>k&&k.wp||0;
   function pack(){
     const q=S.ps[1],ox=Math.round(q.x),oz=Math.round(q.z),b=S.b,B=S.boss,L=S.land,full=++seq%2===0,A=L.av,close=(o,r=64)=>Math.abs(o.x-ox)<r&&Math.abs(o.z-oz)<r;
-    const head={g:game,n:seq,c:r3(clk),t:r2(S.t),m:S.mode==='dead'?1:0,by:S.deadBy||'',o:[ox,oz],k:S.kills,xp:[S.ps[0].lvl,r1(S.ps[0].xp),S.ps[0].next,S.pend],s:[r2(S.storm),r1(S.roar),r1(S.beatT)],al:S.alert?1:0,
+    const head={g:game,n:seq,c:r3(clk),t:r2(S.t),m:S.mode==='dead'?1:0,by:S.deadBy||'',o:[ox,oz],k:S.kills,xp:[S.ps[0].lvl,r1(S.ps[0].xp),S.ps[0].next,S.pend],s:[r2(S.storm),r1(S.roar),r1(S.beatT),r1(S.curse)],al:S.alert?1:0,
       b:[r2(b.x),r2(b.z),Math.round(b.hp),b.max,r1(b.fuel),r3(b.ph),r2(b.spd),r3(b.yaw),r2(b.roarT),r2(b.hurtT)],
       p:S.ps.map(p=>[r2(p.x),r2(p.z),r2(p.fx),r2(p.fz),r1(p.hp),p.max,r1(p.warm),r2(Math.max(0,p.dash)),r2(p.dashCd),r2(p.dashMax||1.5),p.logs,r2(p.hurtT),p.moving?1:0,r2(p.ph||0),p.cold?1:0,r1(p.down),r2(p.rez),r2(Math.max(0,p.inv)),p.wade?1:0,WP(p)]),
       hd:S.ps.map(p=>p.hounds.map(h=>[r2(h.x),r2(h.z),r2(h.yaw),r2(h.ph%TAU)])),
       hz:S.hz.map(h=>[HK.indexOf(h.k),r1(h.x),r1(h.z),r2(h.r||0),r2(h.t),r2(h.dur||0),r3(h.a||0),h.len||0,h.w||0,h.spd||0,h.max||0]),
       fk:S.folk.map(f=>[f.name,f.role,r2(f.x),r2(f.z),r2(f.yaw||0),f.st,r2(f.t),r2(f.ph%TAU),f.mv?1:0,r1(f.left||0)]),
-      ld:[L.pools.map(p=>[r1(p.x),r1(p.z),r2(p.r),r2(p.t),p.life]),L.bells.map(p=>[r1(p.x),r1(p.z),p.st,r2(p.hold),r2(p.sw)]),A?[r1(A.x),r1(A.z),r1(A.w),r2(A.t),A.warn]:0],
+      ld:[L.pools.map(p=>[r1(p.x),r1(p.z),r2(p.r),r2(p.t),p.life]),L.bells.map(p=>[r1(p.x),r1(p.z),p.st,r2(p.hold),r2(p.sw)]),A?[r1(A.x),r1(A.z),r1(A.w),r2(A.t),A.warn]:0,S.way?[S.way.id,r2(S.way.x),r2(S.way.z),S.way.st,r2(S.way.h),S.way.n,r1(S.way.t)]:0],
       bo:B?[B.id,Math.round(B.hp),Math.round(B.max),r2(B.x),r2(B.z),r2(B.y),r3(B.yaw),B.st,B.mv||0,r2(B.arm||0),r2(B.dying),B.parts.map(e=>[r2(e.x),r2(e.z),r2(e.y||0),r2(e.flash),e.r]),(B.hands||[]).map(h=>[r2(h.x),r2(h.z),r2(h.y)])]:0,
       e:ev,sh:r2(shake)};
     ev=[];snd.clear();shake=0;const js=enc.encode(JSON.stringify(head));dv.setUint32(0,js.length);u8.set(js,4);let o=4+js.length;
@@ -232,7 +232,7 @@ const Net=(()=>{
     for(const s of snaps)if(!s.done&&(s.c<=rt||s===snaps[0]&&snaps.length>20)){s.done=true;for(const e of keep(s.h.e,Array.isArray))play(e);FX.shake(num(s.h.sh))}
     while(snaps.length>2&&snaps[1].c<rt-.15)snaps.shift();
     // numbers that need no smoothing
-    S.t=num(h.t);S.kills=num(h.k);[S.ps[0].lvl,S.ps[0].xp,S.ps[0].next,S.pend]=h.xp.map(v=>num(v));[S.storm,S.roar,S.beatT]=h.s.map(v=>num(v));S.alert=h.al?S.alert||{t:0}:null;if(h.m&&S.mode==='play'){S.mode='dead';S.deadT=0;S.deadBy=['p','c','b'].includes(h.by)?h.by:'b'}
+    S.t=num(h.t);S.kills=num(h.k);[S.ps[0].lvl,S.ps[0].xp,S.ps[0].next,S.pend]=h.xp.map(v=>num(v));[S.storm,S.roar,S.beatT,S.curse]=h.s.map(v=>num(v));S.alert=h.al?S.alert||{t:0}:null;if(h.m&&S.mode==='play'){S.mode='dead';S.deadT=0;S.deadBy=['p','c','b'].includes(h.by)?h.by:'b'}
     const bb=S.b;bb.x=mix(a.b[0],b.b[0]);bb.z=mix(a.b[1],b.b[1]);[bb.hp,bb.max,bb.fuel]=h.b.slice(2,5).map(v=>num(v));bb.ph=mix(a.b[5],b.b[5]);bb.spd=num(b.b[6]);bb.yaw=swing(num(a.b[7]),num(b.b[7]),k);bb.roarT=num(b.b[8]);bb.hurtT=num(b.b[9]);
     S.ps.forEach((p,i)=>{const n=h.p[i].map(v=>num(v)),q=a.p[i],w=b.p[i],me=i===S.me;[p.hp,p.max,p.warm]=[n[4],n[5],n[6]];p.logs=n[10];p.hurtT=n[11];p.cold=!!n[14];p.down=n[15];p.rez=n[16];p.wade=!!n[18];
       if(me){p.inv=Math.max(n[17],p.dash>0?.1:0);if(n[19]!==p.wp){p.wp=n[19];p.x=n[0];p.z=n[1];p.dash=0}}
@@ -252,7 +252,7 @@ const Net=(()=>{
     // danger shapes run ahead by one round trip, so leaving before they fill is always in time
     S.hz=h.hz.map(q=>{const[t,x,z,r,at,dur,an,len,w,spd,max]=q.map(v=>num(v)),o={k:HK[t]||'disc',x,z,r,t:at+ahead,dur:dur||1,a:an,len,w,spd,max};if(o.k==='wave')o.r=o.t*spd;return o}).filter(o=>o.k==='wave'?o.r<=o.max:o.t<=o.dur);
     S.folk=keep(b.fk,q=>FOLK.includes(q[0])&&has(TRADES,q[1])).map(q=>{const u=keep(a.fk,w=>w[0]===q[0])[0]||q;return{name:q[0],role:q[1],x:mix(u[2],q[2]),z:mix(u[3],q[3]),yaw:swing(num(u[4]),num(q[4]),k),st:num(q[5]),t:num(q[6]),ph:swing(num(u[7]),num(q[7]),k),mv:!!q[8],left:num(q[9])}});
-    const L=S.land,[pl,be,av]=h.ld;L.pools=pl.map(q=>{const[x,z,r,t,life]=q.map(v=>num(v));return{x,z,r,t:t+ahead,life,open:r*.9*Math.min(1,(t+ahead)*5)*clamp((life-t)*.8,0,1)}});L.bells=be.map(q=>({x:num(q[0]),z:num(q[1]),st:num(q[2]),hold:num(q[3]),sw:num(q[4])}));
+    const L=S.land,[pl,be,av,wy]=h.ld;S.way=wy&&has(EVENTS,wy[0])?{id:wy[0],x:num(wy[1]),z:num(wy[2]),st:num(wy[3]),h:num(wy[4]),n:num(wy[5]),t:num(wy[6])}:null;L.pools=pl.map(q=>{const[x,z,r,t,life]=q.map(v=>num(v));return{x,z,r,t:t+ahead,life,open:r*.9*Math.min(1,(t+ahead)*5)*clamp((life-t)*.8,0,1)}});L.bells=be.map(q=>({x:num(q[0]),z:num(q[1]),st:num(q[2]),hold:num(q[3]),sw:num(q[4])}));
     L.av=av?{x:num(av[0]),z:num(av[1]),w:num(av[2]),t:num(av[3])+ahead,warn:num(av[4])}:null;if(L.av){const v=L.av;v.f=v.z-50+(v.t-v.warn)*34;if(v.t>v.warn)FX.shake(dt*1.2)}
     const bo=h.bo;if(!bo)S.boss=null;else if(has(BOSSES,bo[0])){if(!S.boss||S.boss.id!==bo[0]){quiet=true;try{startBoss(bo[0])}finally{quiet=false}}
       const T=S.boss,p=a.bo&&a.bo[0]===bo[0]?a.bo:bo,q=b.bo&&b.bo[0]===bo[0]?b.bo:bo;T.hp=num(bo[1]);T.max=num(bo[2],1);T.x=mix(p[3],q[3]);T.z=mix(p[4],q[4]);T.y=mix(p[5],q[5]);T.yaw=swing(num(p[6]),num(q[6]),k);T.st=q[7];T.mv=num(q[8]);T.arm=mix(p[9],q[9]);T.dying=num(q[10]);

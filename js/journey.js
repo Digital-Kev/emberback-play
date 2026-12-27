@@ -1,14 +1,14 @@
 // Saved runs, the opening lessons, and the deeds that unlock heroes.
-const RUNKEYS=['seed','bearer','t','kills','bank','saved','lost','routes','seenRoutes','pas','bb','region','bossDone','roar','dmgBy','revive','bonus','pend','relic','hushed','level','oaths','daily','relicN'];
+const RUNKEYS=['seed','bearer','t','kills','bank','saved','lost','routes','seenRoutes','pas','bb','region','bossDone','roar','dmgBy','revive','bonus','pend','relic','hushed','level','oaths','daily','relicN','ways'];
 const Run={
   // the daily journey is kept apart, so it never replaces the main one
   get slot(){return S&&S.daily?'daily':'run'},
-  save(){S.cur=0;const o={v:1,p:{},b:{},w:{},items:[]};for(const k of RUNKEYS)o[k]=S[k];for(const k of['hp','max','logs','lvl','xp','next'])o.p[k]=S.p[k];for(const k of['x','hp','max','fuel'])o.b[k]=S.b[k];
-    for(const k in S.w)o.w[k]={l:S.w[k].l,evo:S.w[k].evo};if(S.co){const q=S.ps[1];o.p2={bearer:q.bearer,pas:q.pas,hp:q.down>0?q.max*.5:q.hp,max:q.max,logs:q.logs,w:Object.fromEntries(Object.entries(q.w).map(([k,w])=>[k,{l:w.l,evo:w.evo}]))}}for(const i of S.items)if(i.k==='gem')o.bank+=i.v;else o.items.push({k:i.k,x:i.x,z:i.z,t:0});Store.set(Run.slot,o)},
+  save(){S.cur=0;const o={v:1,p:{},b:{},w:{},items:[]};for(const k of RUNKEYS)o[k]=S[k];for(const k of['hp','max','logs','lvl','xp','next','tal','gold'])o.p[k]=S.p[k];for(const k of['x','hp','max','fuel'])o.b[k]=S.b[k];
+    for(const k in S.w)o.w[k]={l:S.w[k].l,evo:S.w[k].evo};if(S.co){const q=S.ps[1];o.p2={bearer:q.bearer,pas:q.pas,hp:q.down>0?q.max*.5:q.hp,max:q.max,logs:q.logs,tal:q.tal,gold:q.gold,w:Object.fromEntries(Object.entries(q.w).map(([k,w])=>[k,{l:w.l,evo:w.evo}]))}}for(const i of S.items)if(i.k==='gem')o.bank+=i.v;else o.items.push({k:i.k,x:i.x,z:i.z,t:0});Store.set(Run.slot,o)},
   peek(slot='run'){const o=Store.get(slot,null);return o&&o.v===1&&BEARERS[o.bearer]&&(!o.p2||BEARERS[o.p2.bearer])&&REGIONS[o.region]&&o.region>0&&(o.routes||[]).every(r=>!r||ROUTES[r.id])&&(slot!=='daily'||o.daily===Daily.today())?o:null},
   // only the journey that wrote the save may end it
   end(){const o=Store.get(Run.slot,null);if(o&&S&&o.seed===S.seed)Store.set(Run.slot,null)},
-  load(slot='run'){const o=Run.peek(slot);if(!o)return false;o.oaths=Object.keys(OATHS).filter(k=>Array.isArray(o.oaths)&&o.oaths.includes(k));o.daily=slot==='daily'?o.daily:null;newRun(o.bearer,false,o.p2&&o.p2.bearer,null,o.level,o.oaths,o.daily);for(const k of RUNKEYS)if(o[k]!==undefined)S[k]=o[k];if(!LEVELS[S.level])S.level='normal';Object.assign(S.p,o.p);Object.assign(S.b,o.b);
+  load(slot='run'){const o=Run.peek(slot);if(!o)return false;o.oaths=Object.keys(OATHS).filter(k=>Array.isArray(o.oaths)&&o.oaths.includes(k));o.daily=slot==='daily'?o.daily:null;newRun(o.bearer,false,o.p2&&o.p2.bearer,null,o.level,o.oaths,o.daily);for(const k of RUNKEYS)if(o[k]!==undefined)S[k]=o[k];S.road=Wayside.plan(S.seed);if(!LEVELS[S.level])S.level='normal';Object.assign(S.p,o.p);Object.assign(S.b,o.b);
     S.w={};for(const k in o.w)S.w[k]={l:o.w[k].l,evo:o.w[k].evo,cd:.3};S.items=o.items;rnd=mulberry(o.seed+o.region*977);World.cache.clear();recrew();
     S.b.z=pathZ(S.b.x);S.p.x=S.b.x+4;S.p.z=S.b.z+10;S.p.inv=2;if(o.p2){const q=S.ps[1];Object.assign(q,o.p2);q.w={};for(const k in o.p2.w)q.w[k]={...o.p2.w[k],cd:.3};q.x=S.b.x-2;q.z=S.b.z+12;q.inv=2}S.elite=50*mod('eliteT');S.swarmT=30;S.eventT=8;S.stormT=60*mod('stormT');S.coach=false;return true},
 };
@@ -65,6 +65,21 @@ const Deeds={
     const shut=Object.keys(BEARERS).filter(k=>!Deeds.open(k));o.boss=Math.max(o.boss,boss);o.folk=Math.max(o.folk,folk);Store.set('meta',META);const l=shut.filter(Deeds.open);if(l.length){S.freed=[...(S.freed||[]),...l];S.cheer=[...(S.cheer||[]),...l]}},
 };
 Deeds.init();
+// What playing a hero earns: another weapon to start with, two talents to choose between, and a golden mantle.
+const Mastery={
+  points:id=>META.mastery[id]||0,
+  rank:(id,n=Mastery.points(id))=>RANKS.filter(r=>n>=r).length,
+  // what the hero sets out with. w: the second weapon, t: which talent, m: the mantle
+  kit(id){const r=Mastery.rank(id),k=META.kits[id]||{};return{w:r>0&&k.w?1:0,t:r>1?r>2&&k.t===2?2:1:0,m:r>3}},
+  weapon:id=>BEARERS[id][Mastery.kit(id).w?'alt':'weapon'],
+  // a kit from the other player's computer
+  clean:o=>({w:o&&o.w===1?1:0,t:o&&(o.t===1||o.t===2)?o.t:0,m:!!(o&&o.m)}),
+  choose(id,k,v){(META.kits[id]=META.kits[id]||{})[k]=v;Store.set('meta',META)},
+  // 1 for each 100 m, 2 for each great foe and 4 for the dawn
+  worth:()=>Math.max(0,Math.floor(Math.min(REGION_LEN*4,S.b.x)/100))+Math.min(4,S.bossDone)*2+(S.won?4:0),
+  // once for each journey, for the heroes played on this computer
+  earn(){const n=Mastery.worth(),l=S.net?[S.ps[S.me].bearer]:[...new Set(S.ps.map(p=>p.bearer))];return n?l.map(id=>{const from=Mastery.points(id);META.mastery[id]=from+n;return{id,n,from,to:from+n}}):[]},
+};
 // One journey a day, the same for everyone whose calendar shows that date. Nothing is fetched: the date decides it all.
 const Daily={
   today(d=new Date()){return d.getFullYear()*1e4+(d.getMonth()+1)*100+d.getDate()},

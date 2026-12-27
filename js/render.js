@@ -52,7 +52,7 @@ const R=(()=>{
   const mkI=(geo,n,mat=inst,sh=true)=>{const g=geo.clone();const a=new T3.InstancedBufferAttribute(new Float32Array(n*4),4);a.setUsage(T3.DynamicDrawUsage);g.setAttribute('aInst',a);const m=new T3.InstancedMesh(g,mat,n);m.castShadow=sh;m.frustumCulled=false;m.count=0;m.a=a;m.cap=n;sc.add(m);return m};
   const put=(m,x,y,z,yaw,s,ph=0,fl=0,mv=0,rx=0,sy=s,rz=0)=>{const i=m.count;if(i>=m.cap)return;de.set(rx,yaw,rz);dm.compose(dv.set(x,y,z),dq.setFromEuler(de),dsv.set(s,sy,s));m.setMatrixAt(i,dm);m.a.setXYZW(i,ph,fl,mv,0);m.count++};
   const done=m=>{if(!m.count&&!m.was)return;m.was=m.count;m.instanceMatrix.needsUpdate=true;m.a.needsUpdate=true};
-  const foes=FOES.map(f=>mkI(GEO[f.id](),320)),I={hound:mkI(GEO.hound(),12),...Object.fromEntries(Object.keys(TRADES).map(k=>['folk_'+k,mkI(GEO.folk(k),30)])),gem:mkI(GEO.gem(),340,inst,false),log:mkI(GEO.log(),60),bolt:mkI(GEO.bolt(),330,inst,false),orb:mkI(GEO.orb(),270,inst,false),lantern:mkI(GEO.lantern(),24,inst,false),coal:mkI(GEO.coal(),40,inst,false),chest:mkI(GEO.chest(),12),ice:mkI(GEO.shard(),150),bellframe:mkI(GEO.bellframe(),8),bell:mkI(GEO.bell(),8),snowb:mkI(GEO.snowb(),90)};
+  const foes=FOES.map(f=>mkI(GEO[f.id](),320)),I={hound:mkI(GEO.hound(),12),...Object.fromEntries(Object.keys(TRADES).map(k=>['folk_'+k,mkI(GEO.folk(k),30)])),gem:mkI(GEO.gem(),340,inst,false),log:mkI(GEO.log(),60),bolt:mkI(GEO.bolt(),330,inst,false),orb:mkI(GEO.orb(),270,inst,false),lantern:mkI(GEO.lantern(),24,inst,false),coal:mkI(GEO.coal(),40,inst,false),chest:mkI(GEO.chest(),12),ice:mkI(GEO.shard(),150),bellframe:mkI(GEO.bellframe(),8),bell:mkI(GEO.bell(),8),...Object.fromEntries(['shrine','beacon','sled','camp','spring','idol'].map(k=>[k,mkI(GEO[k](),1)])),snowb:mkI(GEO.snowb(),90)};
   const PC={pine:1600,dead:400,ember:260,rock:500,shard:500,ship:30,tower:90,arch:90,bone:150},P={};for(const k in PC)P[k]=mkI(GEO[k](),PC[k]);
   const pls=[makePlayer(lit),makePlayer(lit)],be=makeBeast(beastMat);sc.add(...pls,be);
   const bossM={};let bm=null;FX.ices=[];FX.fly=[];FX.ice=(x,z,r)=>FX.ices.length<140&&FX.ices.push({x,z,r,t:0,y:Math.random()*6});FX.toss=(x,z,t)=>FX.fly.push({x,z,t});
@@ -98,8 +98,8 @@ const R=(()=>{
       for(const p of S.ps)if(p.tree){const o=p.tree;o.shake*=Math.exp(-dt*9);if(!o.gone&&o.pk===pkey){const m=P.ember,c=m.count;m.count=o.i;put(m,o.x,H(o.x,o.z)-.15,o.z,o.rot,o.s,0,o.shake*.5,0,0,o.s,Math.sin(time*50)*o.shake*.07);m.count=c;done(m)}}
       if(!S.demo&&!api.cine)World.near(fo.x,fo.z,32+fo.dx*.4,o=>{if(o.k==='ember'){FX.draw(3,o.x,o.z,4.5,4.5,0,0xff8a45,.55+.15*Math.sin(time*3+o.x));if(Math.random()<dt*2.5)FX.p(o.x+(Math.random()-.5)*2,3+Math.random()*2,o.z+(Math.random()-.5)*2,0,1.6,0,1.1,.3,0xffb060,{b:2,d:.5})}});
       // player
-      pls.forEach((pl,n)=>{const p=S.ps[n],tl=n?torch2:torch;tl.visible=n===0||!!p;if(!p){pl.visible=false;return}const py=H(p.x,p.z);pl.visible=!!p&&(!S.demo&&S.mode!=='dead'||S.mode==='dead'&&S.deadBy==='b');pl.position.set(p.x,py+(p.moving?Math.abs(Math.sin(p.ph))*.13:0),p.z);let ya=Math.atan2(p.fx,p.fz)-pl.rotation.y;ya-=Math.round(ya/TAU)*TAU;pl.rotation.y+=ya*Math.min(1,dt*13);pl.rotation.x=p.dash>0?.5:p.moving?.12:0;pl.rotation.order='YXZ';if(p.down>0&&!api.cine){pl.visible=true;pl.rotation.x=-1.45;pl.position.y+=.45;pl.legs.forEach(l=>l.rotation.x=0);for(const id in pl.cloaks)pl.cloaks[id].visible=id===p.bearer;pl.logs.forEach(l=>l.visible=false);pl.scale.setScalar(1.12);tl.intensity=12;tl.position.set(p.x,py+3,p.z);FX.draw(5,p.x,p.z,3.6,3.6,0,PCOL[n],1);if(p.rez>0)FX.draw(0,p.x,p.z,3.6*Math.min(1,p.rez),3.6*Math.min(1,p.rez),0,PCOL[n],.8);FX.seg(p.x,py+1,p.z,p.x,py+16,p.z,.2,PCOL[n],.02,1.6);return}
-      for(const id in pl.cloaks)pl.cloaks[id].visible=id===p.bearer;pl.legs.forEach((l,i)=>l.rotation.x=p.moving?Math.sin(p.ph+i*Math.PI)*.8:0);pl.arm.rotation.x=Math.sin(time*3)*.05-.1;pl.logs.forEach((l,i)=>l.visible=i<p.logs);pl.scale.setScalar(1.12);
+      pls.forEach((pl,n)=>{const p=S.ps[n],tl=n?torch2:torch;tl.visible=n===0||!!p;if(!p){pl.visible=false;return}const py=H(p.x,p.z);pl.visible=!!p&&(!S.demo&&S.mode!=='dead'||S.mode==='dead'&&S.deadBy==='b');pl.position.set(p.x,py+(p.moving?Math.abs(Math.sin(p.ph))*.13:0),p.z);let ya=Math.atan2(p.fx,p.fz)-pl.rotation.y;ya-=Math.round(ya/TAU)*TAU;pl.rotation.y+=ya*Math.min(1,dt*13);pl.rotation.x=p.dash>0?.5:p.moving?.12:0;pl.rotation.order='YXZ';if(p.down>0&&!api.cine){pl.visible=true;pl.rotation.x=-1.45;pl.position.y+=.45;pl.legs.forEach(l=>l.rotation.x=0);for(const id in pl.cloaks)pl.cloaks[id].visible=id===p.bearer;pl.gold.visible=!!p.gold&&!S.demo;pl.logs.forEach(l=>l.visible=false);pl.scale.setScalar(1.12);tl.intensity=12;tl.position.set(p.x,py+3,p.z);FX.draw(5,p.x,p.z,3.6,3.6,0,PCOL[n],1);if(p.rez>0)FX.draw(0,p.x,p.z,3.6*Math.min(1,p.rez),3.6*Math.min(1,p.rez),0,PCOL[n],.8);FX.seg(p.x,py+1,p.z,p.x,py+16,p.z,.2,PCOL[n],.02,1.6);return}
+      for(const id in pl.cloaks)pl.cloaks[id].visible=id===p.bearer;pl.gold.visible=!!p.gold&&!S.demo;pl.legs.forEach((l,i)=>l.rotation.x=p.moving?Math.sin(p.ph+i*Math.PI)*.8:0);pl.arm.rotation.x=Math.sin(time*3)*.05-.1;pl.logs.forEach((l,i)=>l.visible=i<p.logs);pl.scale.setScalar(1.12);
       tl.position.set(p.x,py+3.4,p.z);tl.intensity=S.demo?0:34+Math.sin(time*13)*4;
       if(!S.demo&&!api.cine){FX.draw(1,p.x,p.z,1.25,1.25,.9,p.inv>0&&p.hurtT>0?0xff3f8e:S.co?PCOL[n]:0xffe0a0,S.co?1.5:.8,S.co?.24:.16);if(p.dash<=0&&Math.random()<dt*14)FX.p(p.x+Math.sin(pl.rotation.y-.45)*1.05,py+3.1,p.z+Math.cos(pl.rotation.y-.45)*1.05,0,2.2,0,.4,.4,0xff9a50,{b:2.2});if(p.moving)stamp(p.x,p.z,.55,190);if(p.inv>.05&&p.hurtT>0)pl.visible=Math.sin(time*45)>-.3}});
       // beast
@@ -128,6 +128,7 @@ const R=(()=>{
       // region hazards
       const Ld=S.land;for(const q of Ld.pools)FX.draw(6,q.x,q.z,q.open*1.15,q.open*1.15,0,0xffffff,1);
       for(const q of Ld.bells){const y=H(q.x,q.z);put(I.bellframe,q.x,y,q.z,0,1);put(I.bell,q.x,y+4.9,q.z,0,1,0,q.st===1?.1:0,0,0,1,Math.sin(time*4.5)*q.sw*.7);if(q.st===1){FX.draw(5,q.x,q.z,3.6,3.6,0,0xffc35a,.95);if(q.hold>0)FX.draw(0,q.x,q.z,3.6*Math.min(1,q.hold),3.6*Math.min(1,q.hold),0,0xffc35a,.7);if(!api.cine)FX.seg(q.x,y+6,q.z,q.x,y+17,q.z,.18,0xc65cff,.02,1.6)}}
+      if(S.way)wayside(S.way,dt);
       const Av=Ld.av;if(Av){if(Av.t<Av.warn+1.3)FX.draw(2,Av.x,Av.z,Av.w,50,Math.min(1,Av.t/Av.warn),0xff3f8e,.8);
         if(Av.t>Av.warn-.5){for(let i=0;i<80;i++){const u=(i*.6180)%1,v=(i*.7548)%1,x=Av.x+(u*2-1)*Av.w,z=Av.f-v*9+Math.sin(time*7+i)*.6,s=.8+((i*.37)%1)*1.7;put(I.snowb,x,H(x,z)+s*.5+Math.abs(Math.sin(time*9+i*2.1))*(1.6-v),z,i,s,0,0,0,time*8+i)}for(let i=0;i<4;i++){const x=Av.x+(Math.random()*2-1)*Av.w;FX.p(x,1+Math.random()*4,Av.f-Math.random()*8,(Math.random()-.5)*5,2+Math.random()*4,12,.7,2.4,0xe6f4f2,{cov:.7,g:2,d:2})}}}
       for(const m of foes)done(m);for(const n in I)done(I[n]);
@@ -140,6 +141,17 @@ const R=(()=>{
       const f=fin.uniforms;f.t.value=time;const cw=S.demo||S.mode==='win'?0:Math.max(...mine().map(p=>p.down>0?0:Math.max(0,1-p.warm/62)*(p.cold?1:.75)))*(shared()?.75:1);f.cold.value=lerp(f.cold.value,cw,Math.min(1,dt*4));f.hurt.value=S.demo?0:Math.max(...mine().map(p=>p.hurtT*(shared()?.45:.7)),mine().some(p=>!(p.down>0)&&p.hp/p.max<.3)&&S.mode==='play'?.3+.15*Math.sin(time*6):0);
       if(draw){comp.render(dt);overlay()}
     }};
+  // a stop beside the road
+  function wayside(v,dt){const E=EVENTS[v.id],y=H(v.x,v.z),done=v.st===2,gold=0xffc35a;
+    if(v.id==='wisp'){if(done)return;const h=y+1.7+Math.sin(time*3)*.3;put(I.gem,v.x,h,v.z,time*4,2.1,0,.8);FX.draw(3,v.x,v.z,4.2,4.2,0,0x7dffc8,1.1);for(let i=0;i<2;i++)if(Math.random()<dt*30)FX.p(v.x+(Math.random()-.5)*.6,h,v.z+(Math.random()-.5)*.6,0,1,0,.9,.6,0x9dffd8,{b:2.4})}
+    else{if(v.id==='giant'){if(!done){put(foes[F.brute],v.x,y,v.z,.3,1.7,0,.1,0);for(let i=0;i<5;i++)put(I.ice,v.x+Math.cos(i*1.26+.5)*1.9,y-.3,v.z+Math.sin(i*1.26+.5)*1.5,i,.62)}}
+      else put(I[v.id],v.x,y-.05,v.z,v.id==='idol'||v.id==='sled'?.35:0,v.id==='idol'?1.1:1);
+      if(v.id==='spring'&&!done){FX.draw(3,v.x,v.z,4.6,4.6,0,0x66e0d0,.9);FX.draw(1,v.x,v.z,2.3,2.3,(time*.4)%1,0xc8fff4,1,.12);if(Math.random()<dt*22)FX.p(v.x+(Math.random()-.5)*4,y+.4,v.z+(Math.random()-.5)*4,0,2.2,0,1.6,1.5,0xdff6f2,{cov:.35,b:.6,d:.5})}
+      if(v.id==='shrine'&&done||v.id==='beacon'&&v.st===1){const h=y+(v.id==='beacon'?5.6:2.8),n=v.id==='beacon'?70:26;for(let i=0;i<3;i++)if(Math.random()<dt*n/3)FX.p(v.x+(Math.random()-.5)*1.1,h,v.z+(Math.random()-.5)*1.1,(Math.random()-.5),4+Math.random()*3,(Math.random()-.5),.7,1.5,[0xff6a2a,0xff8a3a,0xffc060][i],{b:1.8,cov:.4})}
+      if(v.id==='beacon'&&v.st===1){FX.draw(1,v.x,v.z,Wayside.LIT,Wayside.LIT,.95,0xff8a50,.9,.03);FX.draw(3,v.x,v.z,Wayside.LIT*1.2,Wayside.LIT*1.2,0,0xff8a45,.4)}
+      if(v.id==='idol'&&S.curse>0)FX.draw(3,v.x,v.z,5,5,0,gold,.7)}
+    if(v.st)return;if(v.id!=='wisp'){FX.draw(5,v.x,v.z,Wayside.R,Wayside.R,0,gold,.95);if(v.h>0&&v.id!=='spring')FX.draw(0,v.x,v.z,Wayside.R*Math.min(1,v.h),Wayside.R*Math.min(1,v.h),0,gold,.7)}
+    if(!api.cine)FX.seg(v.x,y+(v.id==='wisp'?3:6.5),v.z,v.x,y+17,v.z,.18,gold,.02,1.4)}
   const mine=()=>S.net?[S.ps[S.me]]:S.ps;
   function boss(dt){const B=S.boss;if(!B){if(bm){sc.remove(bm);bm=null}return}
     if(!bm||bm.id_!==B.id){if(bm)sc.remove(bm);bm=bossM[B.id]||(bossM[B.id]=BOSSMESH[B.id](litMat(false)));bm.id_=B.id;sc.add(bm)}
@@ -176,6 +188,7 @@ const R=(()=>{
       g.addColorStop(0,`rgba(255,63,142,${.35+.3*pu})`);g.addColorStop(1,'rgba(255,63,142,0)');o2.fillStyle=g;o2.fillRect(0,0,W,HH)}
     arrow(S.b.x,S.b.z,al?(pu>.5?'#ffffff':'#ff5c9e'):'#ff8a50',al?'Help the beast, '+bm_:bm_,al?1.6:true);
     for(const q of S.land.bells)if(q.st===1){const h=api.proj(q.x,6.6,q.z);if(h.on&&h.y>topY()-10)tag(q.x,6.6,q.z,'Bell','#e3b5ff');else arrow(q.x,q.z,'#e3b5ff','Bell',false,true)}
+    if(S.way&&!S.way.st){const v=S.way,t=Wayside.label(v),q={wisp:3.4,beacon:7.2,idol:7,giant:7.4}[v.id]||5,h=api.proj(v.x,q,v.z),g=api.proj(v.x,.5,v.z);if(h.on&&g.on&&h.y>topY()-10)tag(v.x,q,v.z,t,'#ffe9b8');else arrow(v.x,v.z,'#ffe9b8',t,false,true)}
     if((S.b.fuel<62||S.lesson==='wood')&&!full){let t=null,d=70;World.near(p.x,p.z,70,o=>{if(o.k==='ember'){const q=hyp(o.x-p.x,o.z-p.z)+hyp(o.x-S.b.x,o.z-S.b.z)*.4;if(q<d){d=q;t=o}}});if(t)arrow(t.x,t.z,'#ffb27a','Emberwood')}}
   size();return api;
 })();
