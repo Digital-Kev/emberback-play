@@ -65,9 +65,12 @@
   </div>
   <button id="bPause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
   <div id="stick"><i></i></div>
+  <div id="talk"></div>
 </div>
 <div id="say" aria-live="polite"></div>
 <div id="card" aria-live="polite"></div>
+<div id="cine" hidden><p id="line" aria-live="polite"></p><button id="skip">Skip <kbd>Esc</kbd></button></div>
+<div id="photo" hidden><div id="shot"><p id="phelp">Drag to turn. Scroll or pinch to zoom. <span>WASD to move, Q and E for height.</span></p><p id="snapped" role="status"></p><button id="snap">Save picture</button><button id="unshoot">Done</button></div></div>
 <div id="screen"></div>
 <div id="load"><img class="crest" src="icons/crest.svg" alt=""><h1>Emberback</h1><p id="loadTxt">Lighting the hearth…</p></div>
 
@@ -81,7 +84,7 @@ try{
     import('three'),import('three/addons/postprocessing/EffectComposer.js'),import('three/addons/postprocessing/RenderPass.js'),
     import('three/addons/postprocessing/UnrealBloomPass.js'),import('three/addons/postprocessing/OutputPass.js'),import('three/addons/postprocessing/ShaderPass.js')]);
   window.THREE=T;window.POST={EffectComposer,RenderPass,UnrealBloomPass,OutputPass,ShaderPass};
-  for(const f of ['data','audio','models','fx','coop','sim','bosses','land','road','journey','school','render','book','ui','net','app','main'])await new Promise((ok,no)=>{
+  for(const f of ['data','audio','models','fx','coop','sim','bosses','land','road','journey','school','render','book','ui','scenes','net','app','main'])await new Promise((ok,no)=>{
     const s=document.createElement('script');s.src='js/'+f+'.js';s.onload=ok;s.onerror=()=>no(Error('Could not load js/'+f+'.js'));document.body.append(s)});
 }catch(e){console.error(e);say('The game could not start: '+e.message+'. The game also needs an internet connection to load its 3D library.')}
 </script>

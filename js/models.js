@@ -26,12 +26,13 @@ class Kit{
 }
 function litMat(inst,o={}){
   const m=new T3.MeshLambertMaterial({vertexColors:true,...o});
+  m.dim={value:0}; // 0 to 1: puts out the lights on this material one at a time
   m.onBeforeCompile=s=>{
-    s.vertexShader='attribute float aGlow;varying float vGlow;varying float vFlash;'+(inst?'attribute vec2 aLimb;attribute vec4 aInst;':'')+'\n'+s.vertexShader
-      .replace('#include <begin_vertex>','#include <begin_vertex>\nvGlow=aGlow;vFlash=0.;'+(inst?`vFlash=aInst.y;
+    s.uniforms.uDim=m.dim;s.vertexShader='attribute float aGlow;varying float vGlow;varying float vFlash;varying vec3 vLp;'+(inst?'attribute vec2 aLimb;attribute vec4 aInst;':'')+'\n'+s.vertexShader
+      .replace('#include <begin_vertex>','#include <begin_vertex>\nvGlow=aGlow;vLp=position;vFlash=0.;'+(inst?`vFlash=aInst.y;
         float an=aLimb.x*sin(aInst.x)*aInst.z;float cy=cos(an),sy=sin(an);vec2 q=vec2(transformed.y-aLimb.y,transformed.z);
         if(aLimb.x!=0.){transformed.y=aLimb.y+q.x*cy-q.y*sy;transformed.z=q.x*sy+q.y*cy;}`:''));
-    s.fragmentShader='varying float vGlow;varying float vFlash;\n'+s.fragmentShader.replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=vColor.rgb*vGlow+vec3(1.,.92,.8)*vFlash;');
+    s.fragmentShader='varying float vGlow;varying float vFlash;varying vec3 vLp;uniform float uDim;\n'+s.fragmentShader.replace('#include <emissivemap_fragment>','float lh=fract(sin(dot(floor(vLp*.5+.5),vec3(12.9,78.2,37.7)))*43758.5)*.88+.06;totalEmissiveRadiance+=vColor.rgb*vGlow*smoothstep(uDim-.05,uDim+.05,lh)+vec3(1.,.92,.8)*vFlash;');
   };m.customProgramCacheKey=()=>'lit'+inst;return m;
 }
 const INK=0x1c2645,INK2=0x2b3962,INK3=0x3c4f7e,BONE=0xdde9e4,EYE=0xc8fff0,DANGER=0xff3f8e,FUR=0x6b4a3c,FUR2=0x8a614a,FUR3=0x4d3531,WOOD=0x7a5238,FLAME=0xff7a3c,GOLD=0xffc35a,SNOW=0xd8ecec;

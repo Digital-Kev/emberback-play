@@ -68,7 +68,8 @@ function kill(e,src){
   FX.burst(e.x,y+1,e.z,e.elite?40:9,e.k===F.drift?0xe6f4f2:0x223055,e.elite?12:7,e.r*.75,{cov:1,g:14,b:1});FX.burst(e.x,y+1,e.z,4,0xc8fff0,5,.3);
   if(src!=='roar')S.roar=Math.min(100,S.roar+100/(78+mins()*42)*mod('roar')*(e.elite?8:1)*rally());
   gem(e.x,e.z,e.xp*(e.elite?6:1));
-  if(e.elite){S.items.push({k:'chest',x:e.x,z:e.z,t:0});FX.shake(.4);FX.hit(.07);Snd.boom()}
+  if(e.elite){S.items.push({k:'chest',x:e.x,z:e.z,t:0});FX.shake(.5);FX.hit(.12);Snd.slam()}
+  else if(e.k===F.brute&&S.t-(S.slam||0)>.8){S.slam=S.t;FX.hit(.05);FX.shake(.28);Snd.slam()}
   else if(rnd()<.012)S.items.push({k:'log',x:e.x,z:e.z,t:0});else if(rnd()<.006)S.items.push({k:'heart',x:e.x,z:e.z,t:0});
   if(e.k===F.drift)for(let i=0;i<3;i++){const a=i/3*TAU,s=foe(F.shade,e.x+Math.cos(a),e.z+Math.sin(a));if(s){s.kx=Math.cos(a)*9;s.kz=Math.sin(a)*9}}
   if(e.k===F.burster)S.hz.push({k:'disc',x:e.x,z:e.z,r:2.8,t:0,dur:.55,dmg:16,cold:12,by:'burster'});
@@ -319,7 +320,7 @@ function draft(relic,ban){
 }
 function take(c){
   if(c.t==='w'){const w=S.w[c.k]||(S.w[c.k]={l:0,cd:.2,evo:false});w.l=Math.min(MAXW,w.l+c.n)}
-  else if(c.t==='evo'){S.w[c.k].evo=true;Snd.evo();FX.flash('#ffe6b0',.5);UI.say(WEAPONS[c.k].evo)}
+  else if(c.t==='evo'){S.w[c.k].evo=true;Snd.evo();Snd.slam();FX.hit(.2);FX.shake(.45);FX.ring(S.p.x,S.p.z,16,.9,GOLD,.12);FX.burst(S.p.x,2,S.p.z,36,GOLD,12,.8);FX.flash('#ffe6b0',.5);UI.say(WEAPONS[c.k].evo)}
   else if(c.t==='p'){const o=S.pas[c.k]||0;S.pas[c.k]=Math.min(MAXP,o+c.n);if(c.k==='hide'){const d=(S.pas.hide-o)*20;S.p.max+=d;S.p.hp+=d}}
   else if(c.t==='b'){const o=S.bb[c.k]||0;S.bb[c.k]=Math.min(MAXB,o+c.n);if(c.k==='thick'){const d=(S.bb.thick-o)*200;S.b.max+=d;S.b.hp+=d}}
   else if(c.k==='heal'){if(!(S.p.down>0))S.p.hp=S.p.max}else if(c.k==='fuel')S.b.fuel=100;else S.bonus=(S.bonus||0)+15;

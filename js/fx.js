@@ -46,7 +46,7 @@ const FX=(()=>{
     seg(x1,y1,z1,x2,y2,z2,w,colr,life=.15,b=4){if(segs.length<SN)segs.push({x1,y1,z1,x2,y2,z2,w,q:rgb(colr),life,t:0,b})},
     zig(x1,y1,z1,x2,y2,z2,w,colr,life=.18){let px=x1,py=y1,pz=z1;const L=hyp(x2-x1,z2-z1,y2-y1),n=Math.max(2,Math.min(9,L/1.6|0));for(let i=1;i<=n;i++){const k=i/n,j=i<n?.8:0,x=lerp(x1,x2,k)+(Math.random()-.5)*j*1.6,y=lerp(y1,y2,k)+(Math.random()-.5)*j*1.6,z=lerp(z1,z2,k)+(Math.random()-.5)*j*1.6;F.seg(px,py,pz,x,y,z,w,colr,life);px=x;py=y;pz=z}},
     num(x,y,z,txt,colr,big){if(nums.length>70)nums.shift();nums.push({x:x+(Math.random()-.5)*.8,y,z,txt,colr,big,t:0})},
-    shake(a){if(OPT.shake)F.trauma=Math.min(1,F.trauma+a)},
+    shake(a){if(a>=.28)Buzz(a);if(OPT.shake)F.trauma=Math.min(1,F.trauma+a)},
     flash(colr,a){F.flashC=colr;F.flashA=OPT.shake?a:a*.3},
     hit(t){F.stop=Math.max(F.stop,t)},
     begin(){dn=0},

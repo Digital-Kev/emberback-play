@@ -1,6 +1,6 @@
 // All sound is synthesised: no samples. Music is a small lookahead sequencer whose layers follow the danger level.
 const Snd=(()=>{
-  let ac,master,mus,fxb,verb,noiseBuf,next=0,step=0,intensity=0,boss=false,wind,windG;
+  let ac,master,mus,fxb,verb,noiseBuf,next=0,step=0,intensity=0,wind,windG;
   const last={};
   function init(){
     if(ac){ac.resume();return}
@@ -22,24 +22,59 @@ const Snd=(()=>{
     a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(g,t+att);a.gain.exponentialRampToValueAtTime(.0004,t+dur);o.connect(a);a.connect(out);o.start(t);o.stop(t+dur+.02);return o}
   function noise(t,dur,g,type,f,out,f2,q=1){const s=ac.createBufferSource(),b=ac.createBiquadFilter(),a=ac.createGain();s.buffer=noiseBuf;b.type=type;b.Q.value=q;b.frequency.setValueAtTime(f,t);if(f2)b.frequency.exponentialRampToValueAtTime(f2,t+dur);
     a.gain.setValueAtTime(g,t);a.gain.exponentialRampToValueAtTime(.0004,t+dur);s.connect(b);b.connect(a);a.connect(out);s.start(t,Math.random());s.stop(t+dur+.02)}
-  // D dorian-ish progression: D  B flat  F  C, boss: D  E flat
-  const CH=[[146.8,174.6,220],[116.5,146.8,174.6],[174.6,220,261.6],[130.8,164.8,196]],CB=[[146.8,174.6,220],[155.6,196,233.1],[146.8,174.6,220],[138.6,174.6,207.7]];
-  const SC=[293.7,349.2,392,440,523.3,587.3,698.5];
-  function pad(ch,t,dur,g){for(const f of ch)for(const det of[-5,6]){const o=ac.createOscillator(),a=ac.createGain(),l=ac.createBiquadFilter();o.type='sawtooth';o.frequency.value=f;o.detune.value=det;l.type='lowpass';l.frequency.value=380+intensity*900;
+  // Every land and every great foe has its own tune. ch: chords, one a bar. lead: the melody, one list a bar, as [step, note] or [step, note, length].
+  // hits: drums as [step, pitch, loudness, danger needed]. bass: steps the low pulse plays on once things are dangerous. Notes count up the scale sc.
+  const N=n=>440*Math.pow(2,(n-69)/12),deg=(sc,n)=>N(sc[(n%7+7)%7]+12*Math.floor(n/7));
+  const LANDS=[
+    // the Hollow Pines: a walking tune in D
+    {bpm:84,sc:[62,64,65,67,69,71,72],ch:[[50,53,57],[46,50,53],[53,57,60],[48,52,55]],wave:'triangle',g:.06,cut:380,hits:[[0,78,.5,.18],[10,78,.5,.18],[6,100,.32,.3],[2,130,.2,.45],[10,130,.2,.45]],bass:[0,3,6,8,11,14],
+      lead:[[[0,0,4],[4,2],[6,4,4],[12,3]],[[0,2,4],[6,3],[8,1,6]],[[0,4,4],[4,6],[6,7,4],[12,4]],[[0,5,4],[6,4],[8,1,6]]]},
+    // the Sleeping Sea: slow and glassy, in A minor
+    {bpm:72,sc:[69,71,72,74,76,77,79],ch:[[45,52,60],[41,48,57],[48,55,64],[43,50,59]],wave:'sine',g:.085,cut:620,shine:1,hits:[[0,56,.45,.2],[12,56,.28,.35],[4,190,.1,.45],[14,190,.1,.45]],bass:[0,6,12],
+      lead:[[[2,4,8],[10,6,6]],[[0,5,6],[8,3,8]],[[2,7,6],[8,6],[12,4,6]],[[0,1,10]]]},
+    // the Drowned City: bells over an organ, in E, with the flat second
+    {bpm:78,sc:[64,65,67,69,71,72,74],ch:[[40,47,55],[41,48,57],[40,47,52],[38,45,53]],wave:'sine',bell:1,g:.07,cut:300,hits:[[0,46,.6,.15],[8,62,.3,.3],[4,150,.16,.45],[7,150,.12,.6],[12,150,.16,.45]],bass:[0,4,8,10,14],
+      lead:[[[0,0,8],[8,4,8]],[[0,1,8],[10,3,6]],[[0,4,8],[6,2],[8,0,8]],[[0,-1,12]]]},
+    // the Last Mountain: horns in fifths, in C minor
+    {bpm:92,sc:[60,62,63,65,67,68,70],ch:[[36,43,51],[44,51,56],[39,46,55],[46,53,58]],wave:'sawtooth',g:.026,cut:520,fifth:1,hits:[[0,64,.6,.12],[3,64,.34,.3],[6,64,.4,.12],[8,88,.4,.3],[12,64,.45,.2],[14,110,.3,.45]],bass:[0,2,4,6,8,10,12,14],
+      lead:[[[0,0,6],[6,4,6],[12,5,4]],[[0,4,8],[8,2,6]],[[0,2,4],[4,3],[6,4,6],[12,7,4]],[[0,6,10]]]},
+  ];
+  const FOES_=(()=>{const all=[0,2,4,6,8,10,12,14];return{
+    // the Pale Stag gallops
+    stag:{bpm:120,sc:[62,63,65,67,69,70,72],ch:[[50,53,57],[51,55,58],[50,53,57],[48,51,57]],wave:'square',g:.024,cut:900,hits:[[0,78,.55],[3,78,.35],[4,78,.4],[8,78,.55],[11,78,.35],[12,78,.4],[4,140,.24],[12,140,.24]],bass:[0,3,4,7,8,11,12,15],
+      lead:[[[0,0],[2,2],[4,4],[6,2],[8,5,4],[12,4]],[[0,1],[2,3],[4,5],[6,3],[8,6,6]],[[0,7],[2,4],[4,2],[6,4],[8,7,6]],[[0,6],[4,5],[8,3],[12,1]]]},
+    // Mother Under Ice rolls like a swell
+    wyrm:{bpm:104,sc:[57,59,60,62,64,65,68],ch:[[45,48,52],[41,45,53],[38,45,53],[40,44,52]],wave:'triangle',g:.075,cut:700,slide:1,shine:1,hits:[[0,50,.65],[6,50,.4],[12,50,.5],[4,170,.18],[10,170,.18]],bass:[0,3,6,9,12],
+      lead:[[[0,7,6],[6,6,6],[12,4,4]],[[0,5,12]],[[0,8,6],[6,7,6],[12,5,4]],[[0,6,14]]]},
+    // the Bell King marches, and the bells march with it
+    king:{bpm:96,sc:[52,53,55,57,59,60,63],ch:[[40,47,52],[41,48,53],[39,46,51],[40,47,52]],wave:'sine',bell:1,g:.085,cut:480,hits:[[0,46,.7],[4,120,.3],[8,46,.7],[12,120,.3],[14,120,.2],[15,120,.2]],bass:[0,4,6,8,12,14],
+      lead:[[[0,7,4],[4,7,4],[8,8,4],[12,7,4]],[[0,5,8],[8,8,8]],[[0,10,4],[4,8,4],[8,7,4],[12,6,4]],[[0,7,14]]]},
+    // the Night itself climbs without ever arriving
+    night:{bpm:130,sc:[60,61,63,64,66,67,69],ch:[[36,43,48],[37,44,49],[39,46,51],[42,49,54]],wave:'sawtooth',g:.024,cut:1000,fifth:1,hits:[[0,58,.65],[2,58,.25],[6,58,.45],[8,58,.6],[11,58,.3],[14,58,.45],[4,150,.28],[12,150,.28]],bass:all,
+      lead:[[[0,0],[2,1],[4,2],[6,3],[8,4],[10,5],[12,6,4]],[[0,1],[2,2],[4,3],[6,4],[8,5],[10,6],[12,7,4]],[[0,9,6],[6,7,4],[10,8,6]],[[0,10,8],[8,6,4],[12,3,4]]]},
+  }})();
+  let land=0,foe='',cur=LANDS[0];
+  function pad(ch,t,dur,g,cut=380){for(const f of ch)for(const det of[-5,6]){const o=ac.createOscillator(),a=ac.createGain(),l=ac.createBiquadFilter();o.type='sawtooth';o.frequency.value=f;o.detune.value=det;l.type='lowpass';l.frequency.value=cut+(foe?1:intensity)*700;
     a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(g,t+dur*.35);a.gain.linearRampToValueAtTime(0,t+dur*1.15);o.connect(l);l.connect(a);a.connect(mus);a.connect(verb);o.start(t);o.stop(t+dur*1.2)}}
   function drum(t,g,f=78){osc('sine',f*1.7,t,.42,g,mus,f*.55);noise(t,.07,g*.5,'lowpass',900,mus)}
+  // one note of the melody
+  function lead(T,n,t,len){const f=deg(T.sc,n);
+    if(T.bell)for(const[m,g,d]of[[1,1,2.6],[2.76,.32,1.3],[5.4,.12,.6]]){osc('sine',f*m,t,d,T.g*g,mus);osc('sine',f*m,t,d,T.g*g*.7,verb)}
+    else{const d=Math.max(.35,len*1.25);for(const m of T.fifth?[1,1.5]:[1]){osc(T.wave,f*m,t,d,T.g/m,mus,T.slide?f*m*.985:0,T.fifth?.05:.012);osc(T.wave,f*m,t,d,T.g/m,verb,0,.02)}}
+    if(T.shine)osc('sine',f*2,t+.02,1.6,T.g*.3,verb,0,.05)}
   function seq(){
     if(!ac)return;
     if(next<ac.currentTime-.5)next=ac.currentTime+.05;
-    const bpm=boss?112:84+intensity*18,s16=60/bpm/4;
     while(next<ac.currentTime+.18){
-      const t=next,b=step%16,bar=(step>>4),ch=(boss?CB:CH)[bar%4];
-      if(b===0){pad(ch,t,s16*16,.022+intensity*.012);osc('sine',ch[0]/2,t,s16*15,.2,mus,0,.05)}
-      if(intensity>.18||boss){if(b===0||b===10)drum(t,.5);if(b===6&&bar%2)drum(t,.32,100)}
-      if(intensity>.45||boss){if(b%4===2)drum(t,.2,130);if(b%2)noise(t,.03,.05,'highpass',5000,mus)}
-      if(intensity>.7||boss){if([0,3,6,8,11,14].includes(b))osc('sawtooth',ch[0]/2*(b===11?1.5:1),t,.16,.1,mus)}
-      if(b%4===0&&((bar*7+b)%5<3)&&!boss){const f=SC[(bar*3+b*5+(bar%3))%7];osc('triangle',f,t,1.1,.06,mus);osc('triangle',f,t,1.1,.06,verb)}
-      if(boss&&b%2===0)osc('square',ch[(b/2)%3]*2,t,.12,.022,mus);
+      // a new tune waits for the bar line, but a great foe does not
+      const want=foe?FOES_[foe]||FOES_.stag:LANDS[land]||LANDS[0];if(want!==cur&&(step%16===0||foe)){cur=want;step=0}
+      const T=cur,s16=60/(T.bpm+(foe?0:intensity*18))/4,t=next,b=step%16,bar=step>>4,ch=T.ch[bar%4].map(N),hot=foe?1:intensity;
+      if(b===0){pad(ch,t,s16*16,.022+hot*.01,T.cut);osc('sine',ch[0]<70?ch[0]:ch[0]/2,t,s16*15,.2,mus,0,.05)}
+      for(const[at,f,g,need=0]of T.hits)if(at===b&&hot>need)drum(t,g,f);
+      if(hot>.45&&b%2)noise(t,.03,.05,'highpass',5000,mus);
+      if(hot>.7&&T.bass.includes(b))osc('sawtooth',(ch[0]<70?ch[0]:ch[0]/2)*(b===11?1.5:1),t,.16,.1,mus);
+      // in a quiet land the melody rests every other time round
+      if(foe||hot>.35||(bar>>2)%2===0)for(const[at,n,len=2]of T.lead[bar%4])if(at===b)lead(T,n,t,len*s16);
       step++;next+=s16;
     }
   }
@@ -65,6 +100,8 @@ const Snd=(()=>{
     warn(){const t=ok('warn',.3);if(t)osc('sawtooth',98,t,.5,.12,fxb,82)},
     roar(){const t=ok('roar',.5);if(t){for(const[f,g]of[[58,.4],[87,.25],[117,.2]]){const o=osc('sawtooth',f,t,2.1,g,fxb,f*.62,.18),l=ac.createOscillator(),lg=ac.createGain();l.frequency.value=23;lg.gain.value=f*.12;l.connect(lg);lg.connect(o.frequency);l.start(t);l.stop(t+2.1)}noise(t,1.9,.45,'lowpass',240,fxb,1100)}},
     bell(){const t=ok('bell',.3);if(t)[110,220,263,331,440,662].forEach((f,i)=>osc('sine',f,t,3-i*.35,.17/(1+i*.4),fxb))},
+    // the ground under a great weight
+    slam(){const t=ok('slam',.12);if(t){osc('sine',92,t,.7,.75,fxb,24);osc('triangle',46,t,.9,.4,fxb,20);noise(t,.5,.4,'lowpass',700,fxb,70);noise(t+.03,.14,.12,'bandpass',2100,fxb,500)}},
     // a low, falling two-note call: the beast in trouble
     moan(){const t=ok('moan',3);if(t)for(const[d,f]of[[0,185],[.42,139]])for(const[m,g]of[[1,.2],[1.5,.09],[2,.06]])osc('sawtooth',f*m,t+d,.75,g,fxb,f*m*.82,.07)},
     crack(){const t=ok('crack',.4);if(t)for(let i=0;i<5;i++)noise(t+i*.09+Math.random()*.05,.07,.3,'bandpass',2200-i*250,fxb,700,4)},
@@ -74,5 +111,5 @@ const Snd=(()=>{
     horn(){const t=ok('horn',.5);if(t)[73.4,110,146.8].forEach(f=>{osc('sawtooth',f,t,2.4,.12,fxb,f*1.01,.4)})},
     dawn(){if(!ac)return;const t=ac.currentTime;[146.8,220,293.7,370,440,587,740,880].forEach((f,i)=>{osc('triangle',f,t+i*.35,7,.09,mus,0,1);osc('sine',f*2,t+i*.35,6,.03,verb,0,1)})},
   };
-  return{init,vol,seq,...S,mood(i,b){intensity+=(i-intensity)*.02;boss=b;if(windG)windG.gain.value=.04+.05*(1-i)},gale(g){if(windG)windG.gain.value=g},get on(){return!!ac},suspend(){ac&&ac.suspend()},resume(){ac&&ac.resume()}};
+  return{init,vol,seq,...S,mood(i,b,l=0){intensity+=(i-intensity)*.02;foe=b;land=l;if(windG)windG.gain.value=.04+.05*(1-i)},gale(g){if(windG)windG.gain.value=g},get on(){return!!ac},get tune(){return{land,foe,bpm:cur.bpm,step}},suspend(){ac&&ac.suspend()},resume(){ac&&ac.resume()}};
 })();

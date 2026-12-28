@@ -64,7 +64,7 @@ function night(B,dt,d,a,rage,sp){
   else if(B.t>3.2){B.st='idle';B.t=0}
   const e=B.parts;e[0].x=B.x;e[0].z=B.z;e[0].y=B.y;for(const i of[0,1]){e[i+1].x=Hd[i].x;e[i+1].z=Hd[i].z;e[i+1].y=Hd[i].y;e[i+1].off=Hd[i].y>5}
 }
-function bossDie(){const B=S.boss;B.hp=0;B.dying=.01;S.hz.length=0;for(const s of S.es)s.dead=true;Snd.horn();FX.hit(.25);FX.shake(1);FX.flash('#fff2d8',.6);for(const e of S.en)if(!e.part)e.stun=4}
+function bossDie(){const B=S.boss;B.hp=0;B.dying=.01;S.hz.length=0;for(const s of S.es)s.dead=true;Snd.horn();FX.hit(.25);FX.shake(1);FX.flash('#fff2d8',.6);for(const e of S.en)if(!e.part)e.stun=4;const s=Cine.want('fell '+B.id);if(s){if(S.net)Net.fell(s);Cine.fell(s)}}
 function bossGone(){
   const B=S.boss;for(const e of B.parts){e.dead=true;FX.burst(e.x,3,e.z,30,0xfff0d0,16,1.2)}
   for(let i=0;i<4;i++)FX.ring(B.x,B.z,20+i*9,.8+i*.2,0xffd890,.1);Snd.boom(1.5);FX.shake(1);

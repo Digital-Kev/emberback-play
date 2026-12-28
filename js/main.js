@@ -1,7 +1,9 @@
 // Input, loop and game flow.
-const keys=new Set(),inp={x:0,z:0,dash:false},inp2={x:0,z:0,dash:false},touch={id:null,x:0,y:0,dx:0,dz:0};let useTouch=matchMedia('(pointer:coarse)').matches,padPrev=[[],[]];
+const keys=new Set(),inp={x:0,z:0,dash:false},inp2={x:0,z:0,dash:false},touch={id:null,x:0,y:0,dx:0,dz:0};let useTouch=matchMedia('(pointer:coarse)').matches,padPrev=[[],[]],padAt=-1e9;
 const Game={
-  start(b,b2,level,oaths,day){Snd.init();R.cine=null;UI.clear();newRun(b,false,b2,day?day.seed:null,level,oaths,day&&day.key,day?[]:[b,b2].map(k=>k?Mastery.kit(k):{}));R.reset();UI.play();UI.card(REGIONS[0].name,b2?'One guards the beast. One brings the wood':'Stay in the light. Keep the fire fed',4);keys.clear()},
+  start(b,b2,level,oaths,day){Snd.init();R.cine=null;UI.clear();newRun(b,false,b2,day?day.seed:null,level,oaths,day&&day.key,day?[]:[b,b2].map(k=>k?Mastery.kit(k):{}));R.reset();UI.play();keys.clear();Game.open(b2?'One guards the beast. One brings the wood':'Stay in the light. Keep the fire fed')},
+  // full: 0 none, 1 short, 2 the whole opening
+  open(line,full=Cine.on?Cine.first()?2:1:0){const card=()=>UI.card(REGIONS[0].name,line,4);full?Cine.open(full===2,card):card()},
   title(){UI.clear();newRun('hunter',true);S.b.x=40;S.b.fuel=95;S.saved=FOLK.slice(0,12).map((name,i)=>({name,role:Object.keys(TRADES)[i%6]}));R.reset();
     R.cine={t:0,dur:1e9,snap:true,ease:0,fn(t,e,l){const por=innerWidth/innerHeight<1,a=1.12+Math.sin(t*.05)*.22,r=por?44:33;e.set(S.b.x+Math.cos(a)*r,por?9:6.5+Math.sin(t*.09)*1.5,S.b.z+Math.sin(a)*r);const f=por?0:7.5;l.set(S.b.x+Math.sin(a)*f+1,por?1:6.2,S.b.z-Math.cos(a)*f)}};UI.title()},
   // the hero and the oath are given, and the difficulty is always normal
@@ -11,12 +13,13 @@ const Game={
   chooseBoth(l){if(S.mode!=='draft')return;Net.record(()=>l.forEach((c,i)=>{S.cur=i;take(c);FX.ring(S.p.x,S.p.z,7,.5,PCOL[i],.15)}));S.cur=0;if(S.isRelic)S.relic--;else S.pend--;Game.draftNext()},
   choose(c){if(S.mode!=='draft')return;take(c);Snd.ui();if(S.isRelic)S.relic--;else S.pend--;const q=S.p;FX.ring(q.x,q.z,7,.5,0xffd890,.15);Game.draftNext()},
   fork(){S.mode='fork';Snd.level();keys.clear();UI.fork(S.fork.opts);if(S.net)Net.fork(S.fork.opts)},
-  road(i){if(S.mode!=='fork')return;Snd.ui();if(S.net==='guest')return Net.road(i);takeRoad(i);if(S.net)Net.took(i);S.mode='play';Run.save();UI.play();UI.region(S.region);FX.flash('#eaf6f4',.9);Snd.horn();for(const p of S.ps)p.inv=Math.max(p.inv,1);if(S.net&&Net.idle)Game.pause(true)},
+  road(i){if(S.mode!=='fork')return;Snd.ui();if(S.net==='guest')return Net.road(i);takeRoad(i);const show=Cine.want('land '+S.region);if(S.net)Net.took(i,show);S.mode='play';Run.save();UI.play();if(show)return Cine.arrive(show);UI.region(S.region);FX.flash('#eaf6f4',.9);Snd.horn();for(const p of S.ps)p.inv=Math.max(p.inv,1);if(S.net&&Net.idle)Game.pause(true)},
   pause(on,who=0){if(S.net&&!Net.askPause(on,who))return;if(on&&S.mode==='play'&&!S.demo){S.mode='pause';UI.pause(!S.net?'':who?'Player 2 paused the journey.':'You paused the journey for both of you.');keys.clear();if(S.net)Net.sign('pause',who)}else if(!on&&S.mode==='pause'){S.mode='play';UI.play();if(S.net)Net.sign('play')}},
   endless(){S.endless=true;S.wonK=S.kills;S.dawn=0;S.mode='play';for(const p of S.ps){p.down=0;p.inv=3;p.hp=p.max;p.x=S.b.x+6;p.z=S.b.z+9+S.ps.indexOf(p)*3;p.wp=(p.wp||0)+1;p.nt=null}S.b.hp=S.b.max;S.elite=20;S.cap=300;S.nextBoss=S.b.x+170;S.endN=0;R.cine=null;UI.play();UI.card('Endless night','It was only the first morning',4);if(S.net)Net.endless()},
   roar(){if(S.net)Net.roar();else doRoar()},
 };
 addEventListener('keydown',e=>{if(/^(Arrow|Key[WASD])/.test(e.code))useTouch=false;if(/^(Arrow|Space|Slash)/.test(e.code)&&!/INPUT/.test(e.target.tagName)&&!(e.target.tagName==='BUTTON'&&(S.mode!=='play'||S.demo)))e.preventDefault();if(e.repeat)return;keys.add(e.code);
+  if(Photo.on){if(/^(Escape|KeyP)$/.test(e.code))Photo.close();return}if(Cine.busy){if(/^(Escape|KeyP)$/.test(e.code))Cine.skip();return}
   if(Book.on&&/^Arrow(Left|Right)$/.test(e.code))return Book.turn(e.code==='ArrowLeft'?-1:1);
   if(e.code==='Escape'||e.code==='KeyP'){if(UI.back())return;if(S.mode==='pause')Game.pause(false);else Game.pause(true)}
   if(S.mode==='play'){if(shared()&&/^(Enter|NumpadEnter|ShiftRight|Numpad0)$/.test(e.code)){e.preventDefault();inp2.dash=true}else if(e.code==='Space'||e.code.startsWith('Shift'))inp.dash=true;if(e.code==='KeyE'||e.code==='KeyQ'||shared()&&/^(Slash|NumpadDecimal)$/.test(e.code))Game.roar()}
@@ -39,7 +42,7 @@ function readInput(){
   // one gamepad in co-op belongs to player 2; with two, the first is player 1
   const pads=[...(navigator.getGamepads?.()||[])].filter(Boolean).slice(0,co?2:1);
   pads.forEach((g,n)=>{const who=co&&pads.length===1?1:n,to=who?inp2:inp,pv=padPrev[n];if(hyp(g.axes[0],g.axes[1])>.2){to.x+=g.axes[0];to.z+=g.axes[1]}
-    const b=g.buttons.map(q=>q.pressed),hit=i=>b[i]&&!pv[i];if(S.mode==='play'){if(hit(0)||hit(5))to.dash=true;if(hit(2)||hit(3))Game.roar()}else if(S.mode==='draft'||S.mode==='fork'){if(hit(2))UI.pick(0,who);if(hit(0))UI.pick(1,who);if(hit(1))UI.pick(2,who)}if(hit(9))Game.pause(S.mode==='play');padPrev[n]=b});
+    const b=g.buttons.map(q=>q.pressed),hit=i=>b[i]&&!pv[i];if(S.mode==='play'){if(hit(0)||hit(5))to.dash=true;if(hit(2)||hit(3))Game.roar()}else if(S.mode==='draft'||S.mode==='fork'){if(hit(2))UI.pick(0,who);if(hit(0))UI.pick(1,who);if(hit(1))UI.pick(2,who)}if(b.some(Boolean)||hyp(g.axes[0],g.axes[1])>.3)padAt=performance.now();if(hit(9)&&Cine.busy)Cine.skip();else if(hit(9))Game.pause(S.mode==='play');padPrev[n]=b});
 }
 // Debug hooks and an autoplay bot, used for balance checks from the console.
 const Dbg={bot:false,
@@ -56,21 +59,24 @@ const Dbg={bot:false,
   run(sec,draftRandom){const n=sec*60|0;for(let i=0;i<n;i++){if(S.mode==='cine'||S.mode==='win'){R.frame(1/60,false);if(S.mode==='win'&&!R.cine)break;continue}if(S.mode==='play'&&(S.pend>0||S.relic>0)){while(S.pend>0||S.relic>0){const r=S.relic>0;S.ps.forEach((_,i)=>{S.cur=i;const d=draft(r);const c=d.find(q=>q.t==='evo')||(draftRandom?d[0]:d.find(q=>q.t==='w')||d[0]);take(c)});S.cur=0;r?S.relic--:S.pend--}}if(S.fork&&S.fork.t<=0){const i=Dbg.road?Math.max(0,S.fork.opts.indexOf(Dbg.road)):Math.random()*2|0;takeRoad(i)}if(S.mode!=='play')break;if(S.alert)Dbg.al=(Dbg.al||0)+1;Dbg.both();step(1/60,inp,inp2)}return Dbg.info()},
   info:()=>({mode:S.mode,t:Math.round(S.t),x:Math.round(S.b.x),region:S.region,boss:S.boss&&[S.boss.id,Math.round(S.boss.hp)],hp:Math.round(S.p.hp),max:S.p.max,warm:Math.round(S.p.warm),fuel:Math.round(S.b.fuel),beast:Math.round(S.b.hp),lvl:S.p.lvl,top:Object.entries(S.dmgBy).sort((a,b)=>b[1]-a[1]).slice(0,7).map(d=>d[0]+':'+Math.round(d[1])).join(' '),kills:S.kills,en:S.en.length,saved:S.saved.length,lost:S.lost.length,hushed:S.hushed||0,land:Math.round((S.dmgBy.ice||0)+(S.dmgBy.snow||0)),crew:JSON.stringify(S.crew),roads:S.seenRoutes.join('>'),by:S.deadBy,w:Object.entries(S.w).map(([k,w])=>k+w.l+(w.evo?'*':'')).join(' '),pas:JSON.stringify(S.pas)+JSON.stringify(S.bb)}),
 };
+// a short buzz on phones, and on a gamepad that is in use
+function Buzz(a){if(!OPT.buzz||!S||S.demo)return;try{if(useTouch)navigator.vibrate?.(Math.round(20+a*80));if(performance.now()-padAt<15000)for(const g of navigator.getGamepads?.()||[])g?.vibrationActuator?.playEffect?.('dual-rumble',{duration:80+a*260,strongMagnitude:Math.min(1,a),weakMagnitude:Math.min(1,a*.7)})?.catch?.(()=>{})}catch{}}
 let lastT=0,slow=0,frames=0,hush=0; // hush: the world behind an open guide is redrawn only now and then
 function tick(dt){
   readInput();if(Dbg.bot&&S.mode==='play'){Dbg.both()}
+  if(S.mode==='dead'&&!S.fell&&Cine.on){S.fell=1;Cine.lose()}
   if(S.net==='guest'){Net.guest(dt);R.frame(S.mode==='pause'||S.mode==='draft'||S.mode==='fork'?0:dt);UI.tick(dt);mood();return}
   if(S.mode==='play'&&!S.demo&&(S.pend>0||S.relic>0)&&!S.ps.some(p=>p.dash>0))Game.draftNext();
   if(S.mode==='play'&&S.fork&&S.fork.t<=0)Game.fork();
   let sd=dt;if(FX.stop>0){FX.stop-=dt;sd=dt*.08}
-  if(S.net){Net.hostStep(sd);Net.push(dt)}else{step(sd,inp,inp2);if(S.school)School.tick(sd)}if(S.mode==='dead')Run.end();if(S.mode==='dead'&&S.deadT>2.1)UI.results(false);
+  if(S.net){Net.hostStep(sd);Net.push(dt)}else{step(sd,inp,inp2);if(S.school)School.tick(sd)}if(S.mode==='dead')Run.end();if(S.mode==='dead'&&S.deadT>2.1&&!Cine.busy)UI.results(false);
   const frozen=S.mode==='pause'||S.mode==='draft'||S.mode==='fork';R.frame(frozen?0:sd,!Studio.busy||++hush%30===1);UI.tick(dt);mood();
 }
 function mood(){
-  if(Snd.on){const p=S.p;Snd.mood(S.demo?.12:clamp(S.en.length/170+mins()*.035+(p.hp/p.max<.35?.2:0),.1,1),!!S.boss&&S.mode!=='over');Snd.seq()}
+  if(Snd.on){const p=S.p;Snd.mood(S.demo?.12:clamp(S.en.length/170+mins()*.035+(p.hp/p.max<.35?.2:0),.1,1),S.boss&&S.mode!=='over'?S.boss.id:'',S.demo?0:S.region);Snd.seq()}
 }
 function loop(t){requestAnimationFrame(loop);const raw=(t-lastT)/1000;lastT=t;if(raw<=0)return;const dt=Math.min(raw,1/24);
   if(raw<.2&&S.mode==='play'&&!S.demo){frames++;slow+=raw;if(frames>=240){if(slow/frames>1/36&&OPT.quality>=1&&!document.hidden){OPT.quality=.5;R.size();UI.say('Detail lowered to keep things smooth')}frames=0;slow=0}}
   tick(dt)}
-window.EB={get S(){return S},Studio,Book,School,Deeds,Net,Dbg,Game,Run,Daily,Fate,R,FX,UI,step,tick,startBoss,foe,F,World,take,hurtP,META,OPT};
+window.EB={get S(){return S},Studio,Book,School,Deeds,Net,Dbg,Cine,Voice,Photo,Game,Run,Daily,Fate,R,FX,UI,step,tick,startBoss,foe,F,World,take,hurtP,META,OPT};
 Game.title();requestAnimationFrame(loop);if(/^#join-[a-z]{5}$/i.test(location.hash)){Net.view='home';UI.online(location.hash.slice(6).toUpperCase())}document.fonts?.ready.then(()=>{$('load').style.opacity=0;setTimeout(()=>$('load').remove(),900)});

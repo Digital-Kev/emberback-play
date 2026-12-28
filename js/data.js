@@ -147,6 +147,20 @@ const EVENTS={
   wisp:{name:'Wandering light',ask:'A wandering light. Catch it before it fades',gain:'A burst of green shards',cost:'It runs from you, and it fades in 30 seconds',done:'You caught the light'},
   idol:{name:'Bone idol',hold:1.6,ask:'A bone idol. Touch it for a bargain',gain:'You learn twice as fast for 45 seconds',cost:'Far more foes come while it lasts',done:'The idol wakes. More foes, and twice the learning'},
 };
+// What riders say. % is the last person lost. Lines are short enough to read at a glance
+const TALK={
+  aboard:{archer:['Give me a high seat and a bow.','I can hit a shade from here.'],healer:['Sit by the fire. Let me see that arm.','Nobody freezes on my watch.'],woodcutter:['Good dry wood up here. I will see to it.','Hand me the axe.'],smith:['Who has been sharpening these? Never mind.','This hearth will do nicely.'],scout:['I know this road. Some of it.','I can see for miles.'],drover:['Easy now, old girl.','She is limping. I can help with that.']},
+  idle:['Is there soup?','I had forgotten what warm feels like.','My grandmother swore the sun was yellow.','Listen. She hums when she walks.','Keep the fire high, will you?','I counted six stars last night.','Do not look back. Just walk.','When it is over I am going to sleep for a week.','She smells of smoke and wet dog. I love her.','Someone is singing up front.'],
+  land0:['These trees used to be green.','The pines creak when they are lonely.','Stay off the deep snow.'],
+  land1:['There is a sea under us. Walk softly.','I fished here once, before.','Hear that? The ice is talking.'],
+  land2:['I was born on that street.','Do not answer the bells.','All those windows, and not one light.'],
+  land3:['The top. I never thought I would see it.','Keep your voices down. The snow listens.','I can almost smell the morning.'],
+  felled:['Did you see that?','I am telling my children about this.','It is down! It is really down!'],
+  lost:['We should have waited for %.','I am still keeping a seat for %.','Say the name with me. %.'],
+  alarm:['They are climbing her legs!','Get them off her!','Help! Down here!'],
+  storm:['Here comes the wind.','Hold on to something.'],
+  stop:['Worth the walk?','I would have kept going, myself.','You are braver than you look.'],
+};
 const FOLK='Oda Bram Ysolt Tam Wren Halla Pike Edda Rook Sunniva Corin Marta Elk Juna Osric Fenn Liv Anselm Bettany Isko Dagny Perrin Tove Ulric Maren Hob Sigrid Petra Joss Ailsa Bodil Cass Emeric Runa Tilda Wystan Greta Nils Orla Teague'.split(' ');
 const ICON={
   brand:'M5 19 14 10M14 10c-1-4 2-7 5-7 0 4-1 7-5 7ZM5 15l4 4',ring:'M12 4a8 8 0 1 0 .1 0M12 2v4M4 16l3-2M20 16l-3-2',
@@ -171,5 +185,5 @@ const GLSL_H='float hgt(vec2 p){return .55*sin(p.x*.07+1.3*sin(p.y*.05))+.45*sin
 const pathZ=x=>{let z=Math.sin(x*.012)*14+Math.sin(x*.031)*5;const r=S&&S.routes&&S.routes[Math.floor(x/REGION_LEN)];if(r){const k=Math.sin(Math.PI*(x/REGION_LEN%1));z+=r.side*26*k*k}return z};
 const mulberry=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const Store={get(k,d){try{return JSON.parse(localStorage.getItem('emberback.'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('emberback.'+k,JSON.stringify(v))}catch{}}};
-const OPT=Object.assign({music:.6,sfx:.8,shake:!matchMedia('(prefers-reduced-motion:reduce)').matches,quality:1},Store.get('opt',{}));
+const OPT=Object.assign({music:.6,sfx:.8,shake:!matchMedia('(prefers-reduced-motion:reduce)').matches,quality:1,scenes:true,buzz:true},Store.get('opt',{}));
 const META=Object.assign({cinders:0,keeps:{},best:null,wins:0,deeds:{},mastery:{},kits:{}},Store.get('meta',{}));
