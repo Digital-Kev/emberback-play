@@ -19,7 +19,7 @@ function newRun(bearer='hunter',demo=false,bearer2=null,seed0=null,level='normal
   oaths=Object.keys(OATHS).filter(o=>oaths.includes(o));const mount=!daily&&Object.hasOwn(STEEDS,mount0||'')?mount0:'ember';
   // the daily journey sets keepsakes aside, so everyone starts equal
   const k=daily?{}:META.keeps,frail=oaths.includes('frail')?OATHS.frail.health:1,seed=seed0??((Math.random()*1e9)|0);rnd=mulberry(seed);
-  S=seat({seed,demo,oaths,daily,steed:mount,relicN:0,level:LEVELS[level]?level:'normal',harm:{p:{},b:{}},why:'',co:!!bearer2,cur:0,me:0,net:null,felled:null,ps:[mkPlayer(bearer,6,14,k,frail,kits[0])],road:demo?[]:Wayside.plan(seed),way:null,ways:[],curse:0,mode:'play',t:0,kills:0,bank:0,en:[],pr:[],es:[],items:[],hz:[],fires:[],folk:[],saved:[],lost:[],crew:{},crewT:9,routes:[],seenRoutes:[],fork:null,thrown:2,heat:0,alert:null,bb:{},pend:0,relic:0,region:0,boss:null,bossDone:0,roar:0,rw:null,spawnA:0,eventT:22,elite:75,swarmT:50,dawn:0,storm:0,stormT:95,chain:0,chainT:0,noFuel:0,dmgBy:{},land:newLand(),coach:!demo&&Coach.on,moved:0,gems:0,fed:0,dashes:0,roars:0,drumT:0,beatT:0,revive:(k.second||0)+(LEVELS[level]||LEVELS.normal).chances,endless:false,won:false,
+  S=seat({seed,demo,oaths,daily,steed:mount,relicN:0,level:LEVELS[level]?level:'normal',harm:{p:{},b:{}},log:Report.blank(),path:'',why:'',co:!!bearer2,cur:0,me:0,net:null,felled:null,ps:[mkPlayer(bearer,6,14,k,frail,kits[0])],road:demo?[]:Wayside.plan(seed),way:null,ways:[],curse:0,mode:'play',t:0,kills:0,bank:0,en:[],pr:[],es:[],items:[],hz:[],fires:[],folk:[],saved:[],lost:[],crew:{},crewT:9,routes:[],seenRoutes:[],fork:null,thrown:2,heat:0,alert:null,bb:{},pend:0,relic:0,region:0,boss:null,bossDone:0,roar:0,rw:null,spawnA:0,eventT:22,elite:75,swarmT:50,dawn:0,storm:0,stormT:95,chain:0,chainT:0,noFuel:0,dmgBy:{},land:newLand(),coach:!demo&&Coach.on,moved:0,gems:0,fed:0,dashes:0,roars:0,pathT:3,dashB:0,drumT:0,beatT:0,revive:(k.second||0)+(LEVELS[level]||LEVELS.normal).chances,endless:false,won:false,
     b:{x:0,z:0,hp:Math.round((1300+(k.salt||0)*100)*STEEDS[mount].hp*(oaths.includes('wound')?OATHS.wound.beast:1)),fuel:88,ph:0,spd:0,yaw:Math.PI/2,roarT:0,shotT:1,mortT:2,hurtT:0,feet:[0,0,0,0]}});S.p.z=pathZ(6)+9;if(bearer2)S.ps.push(mkPlayer(bearer2,1,S.p.z+3,k,frail,kits[1]));
   S.b.max=S.b.hp;
   return S;
@@ -38,15 +38,15 @@ const stat={
   dmg:()=>(1+(S.pas.might||0)*.12)*(1+(S.crew.smith||0)*.05)*(1+keepsake('whet')*.05)*(S.p.tal==='lamp2'&&!S.p.cold?1.12:1)*(S.p.tal==='keeper1'?1+S.saved.length*.015:1),
   cd:()=>1/(1+(S.pas.haste||0)*.08),
   area:()=>1+(S.pas.reach||0)*.1,
-  spd:()=>(S.beatT>0?1.14:1)*(S.p.wade?.5:1)*8.1*BEARERS[S.bearer].spd*(1+(S.pas.swift||0)*.07),
+  spd:()=>(S.beatT>0?1.14:1)*(S.p.wade?.5:1)*8.1*grown('step')*BEARERS[S.bearer].spd*(1+(S.pas.swift||0)*.07),
   mag:()=>4.4*(1+(S.crew.scout||0)*.2)*(1+(S.pas.stone||0)*.35)*(S.p.tal==='seer1'?1.4:1),
   xp:()=>(BEARERS[S.bearer].xp||1)*steed().xp*mod('xp')*(1+(S.crew.scout||0)*.08)*(1+(S.pas.stone||0)*.06)*(1+keepsake('charm')*.05)*(S.curse>0?2:1),
   cap:()=>6+(S.pas.axe||0)*2,
   log:()=>10*(1+(S.pas.axe||0)*.08)*(1+keepsake('tinder')*.06),
-  light:()=>(10+15*Math.pow(S.b.fuel/100,.8))*(1+(S.bb.deep||0)*.08)*(1-S.storm*.28)*(gifted('lamp1')?1.12:1),
+  light:()=>(10+15*Math.pow(S.b.fuel/100,.8))*(1+(S.bb.deep||0)*.08)*(1-S.storm*.28)*(gifted('lamp1')?1.12:1)*grown('light'),
 };
 // a hero whose courage fills the roar faster
-const rally=()=>{let k=1;for(const p of S.ps)k=Math.max(k,BEARERS[p.bearer].roar||1);return k};
+const rally=()=>{let k=1;for(const p of S.ps)k=Math.max(k,BEARERS[p.bearer].roar||1);return k*grown('roar')};
 // ---- spatial hash ----
 const grid=Array.from({length:1024},()=>[]);let qid=0;
 const cell=(i,j)=>((i*73856093^j*19349663)>>>0)&1023;
@@ -83,7 +83,7 @@ function hurtP(d,cold=0,by){
   if(p.down>0)return false;d*=mod('dmg')*rule('harm')*(1-(S.pas.hide||0)*.07)*(p.tal==='smith2'&&p.hp<p.max/2?.7:1);p.hp-=d;Fate.note('p',by,d);p.warm=Math.max(0,p.warm-cold);p.inv=.45;p.hurtT=1;Net.to(S.cur,()=>{Snd.hurt();FX.shake(.3);FX.flash(Look.css,.22)});FX.burst(p.x,1.5,p.z,10,0xff3f8e,7,.35);
   if(p.hp<=0)fall('p');return true;
 }
-function hurtB(d,by){const b=S.b;if(S.god||S.mode!=='play')return;d*=mod('dmg')*rule('harm')*(1-(S.bb.thick||0)*.07);b.hp-=d;Fate.note('b',by,d);b.hurtT=1;S.heat+=d;const h=b.hp/b.max;if(S.saved.length&&(S.thrown===2&&h<.5||S.thrown===1&&h<.25)){S.thrown--;throwOff()}if(b.hp<=0)fall('b')}
+function hurtB(d,by){const b=S.b;if(S.god||S.mode!=='play')return;d*=mod('dmg')*rule('harm')*(1-(S.bb.thick||0)*.07)*grown('harm');b.hp-=d;Fate.note('b',by,d);b.hurtT=1;S.heat+=d;const h=b.hp/b.max;if(S.saved.length&&(S.thrown===2&&h<.5||S.thrown===1&&h<.25)){S.thrown--;throwOff()}if(b.hp<=0)fall('b')}
 // A badly hurt beast bucks someone off. They can still be fetched back before the cold takes them.
 function throwOff(){
   const b=S.b,f=S.saved.splice(rnd()*S.saved.length|0,1)[0],s=rnd()<.5?1:-1;recrew();
@@ -92,7 +92,7 @@ function throwOff(){
 }
 function fall(who){
   const p=S.p;if(S.co&&who!=='b'&&S.ps.some(o=>o!==p&&!(o.down>0)))return goDown(p);
-  if(S.revive>0){S.revive--;for(const p of S.ps){p.down=0;p.hp=p.max;p.warm=100;p.inv=3}S.b.hp=Math.max(S.b.hp,S.b.max*.5);doRoar(true);UI.say('Second wind');return}
+  if(S.revive>0){S.revive--;Report.mark('wind');for(const p of S.ps){p.down=0;p.hp=p.max;p.warm=100;p.inv=3}S.b.hp=Math.max(S.b.hp,S.b.max*.5);doRoar(true);UI.say('Second wind');return}
   S.mode='dead';S.deadBy=who;S.why=Fate.judge(who);S.deadT=0;Snd.boom(1.4);Snd.horn();FX.shake(.9);FX.flash('#cfeee8',.6);
 }
 // ---- foes ----
@@ -147,7 +147,7 @@ function moveFoes(dt){
     e.x+=vx*sp*dt+e.kx*dt;e.z+=vz*sp*dt+e.kz*dt;const dr=Math.exp(-6*dt);e.kx*=dr;e.kz*=dr;
     if(sp>0){e.ph+=dt*sp*1.7;const y=Math.atan2(vx,vz);let q=y-e.yaw;q-=Math.round(q/TAU)*TAU;e.yaw+=q*Math.min(1,dt*9)}else{let q=Math.atan2(dx,dz)-e.yaw;q-=Math.round(q/TAU)*TAU;e.yaw+=q*Math.min(1,dt*9)}
     e.mv=sp>0?1:0;
-    if(toB&&dB<6.5&&d<2.2){if(e.atk<0){e.atk=1;hurtB(e.dmg*.66,kindOf(e));if(e.k===F.gnawer)b.fuel=Math.max(0,b.fuel-.35);e.bite=S.t}}
+    if(toB&&dB<6.5&&d<2.2){if(e.atk<0){e.atk=1;hurtB(e.dmg*.66,kindOf(e));if(S.path==='fortress')rebuff(e);if(e.k===F.gnawer)b.fuel=Math.max(0,b.fuel-.35);e.bite=S.t}}
     else if(dP<e.r+(p.far?.55:.75)&&e.atk<0&&e.stun<=0&&e.k!==F.burster){if(hurtP(e.dmg,3,kindOf(e)))e.atk=.8}
     if(dP>62&&dB>40&&!e.elite){const[x,z]=ringPos();e.x=x;e.z=z}else if(e.elite&&dP>70){const[x,z]=ringPos();e.x=x;e.z=z}
   }
@@ -204,20 +204,37 @@ function shots(dt){
   }
 }
 // ---- the beast ----
+// what a grown beast does by itself
+function rebuff(e){const b=S.b,dx=e.x-b.x,dz=e.z-b.z,d=hyp(dx,dz)||1;hurt(e,26+mins()*9,dx/d*22,dz/d*22,'path',true);e.stun=Math.max(e.stun,.5);FX.burst(e.x,1.6,e.z,5,0xb9c4cc,7,.45)}
+const become={
+  // a fan of fire towards the thickest crowd in reach
+  furnace(dt){const b=S.b;if((S.pathT-=dt)>0)return;const c=[];near(b.x,b.z,19,e=>{c.push(e);return c.length<70});if(!c.length){S.pathT=.4;return}
+    let a=0,most=-1;for(let i=0;i<12;i++){const w=i/12*TAU;let n=0;for(const e of c){const q=Math.atan2(e.x-b.x,e.z-b.z)-w;if(Math.cos(q)>.86)n+=e.part?6:e.elite?4:1}if(n>most){most=n;a=w}}
+    S.pathT=4;Snd.boom(.7);FX.shake(.12);FX.glow(b.x+Math.sin(a)*7,b.z+Math.cos(a)*7,11,.45,0xff8a40,.9);
+    for(let i=0;i<9;i++){const w=a+(i-4)*.11;bolt(b.x+Math.sin(w)*5,b.z+Math.cos(w)*5,w,25,{dmg:20+mins()*5,pierce:3},'path',2,{life:.62,own:0,big:true})}},
+  // head down, straight through whatever is in the way
+  runner(dt){const b=S.b;if(S.dashB>0){S.dashB-=dt;near(b.x,b.z,9.5,(e,d)=>{if(e.part||S.ran.has(e))return;S.ran.add(e);const s=(e.z-b.z)>=0?1:-1;hurt(e,60+mins()*18,6,s*24,'path',true);e.stun=Math.max(e.stun,.9);FX.snow(e.x,e.z,4,6,.8)});return}
+    if((S.pathT-=dt)>0||S.boss||S.fork||!live()||b.fuel<=22)return;let n=0;near(b.x+5,b.z,13,()=>{n++});if(n<4&&S.pathT>-6)return;S.pathT=9;S.dashB=1.8;S.ran=new Set();Snd.horn();FX.shake(.4);FX.ring(b.x,b.z,12,.6,GOLD,.1);UI.say('The beast is charging. Keep up',2)},
+};
+// halfway through, once, and always before the next road is chosen. Older saves are asked as soon as they continue
+const ripe=()=>S.mode==='play'&&S.bossDone>1&&!S.path&&!S.boss&&!S.endless&&!S.demo&&!(S.fork&&S.fork.t>0);
+function takePath(k){S.path=k;const b=S.b,d=Math.round(b.max*((PATHS[k].hp||1)-1));b.max+=d;b.hp+=d;S.pathT=3;S.dashB=0;Report.mark('path',k);if(S.fork)S.fork.t=Math.max(S.fork.t,3.5);
+  b.roarT=2;Snd.roar();Snd.evo();FX.shake(.7);FX.flash('#ffe6b0',.45);FX.ring(b.x,b.z,20,.8,GOLD,.08,.6);FX.burst(b.x,6,b.z,30,GOLD,15,1)}
 function footPos(i){const b=S.b,f=steed().feet,l=[i%2?-f[0]:f[0],i<2?f[1]:f[2]],s=Math.sin(b.yaw),c=Math.cos(b.yaw);return[b.x+l[0]*c+l[1]*s,b.z-l[0]*s+l[1]*c]}
 function beast(dt){
   const b=S.b,p=S.p,goal=S.endless?1e9:(S.region+1)*REGION_LEN;
-  let want=S.boss||S.fork||S.school||!live()?0:(S.region===4&&S.land.pools.some(q=>q.open>1&&hyp(q.x-b.x,q.z-b.z)<q.open+1.5)?.55:1)*2.45*mod('speed')*steed().spd*(b.fuel>22?1:b.fuel>0?.55:0);if(S.demo)want=2.2;
-  b.spd=lerp(b.spd,want,Math.min(1,dt*1.5));b.x+=b.spd*dt;b.z=pathZ(b.x);
+  let want=S.boss||S.fork||S.school||!live()?0:(S.region===4&&S.land.pools.some(q=>q.open>1&&hyp(q.x-b.x,q.z-b.z)<q.open+1.5)?.55:1)*2.45*mod('speed')*steed().spd*grown('spd')*(S.dashB>0?2.4:1)*(b.fuel>22?1:b.fuel>0?.55:0);if(S.demo)want=2.2;
+  b.spd=lerp(b.spd,want,Math.min(1,dt*(S.dashB>0?5:1.5)));b.x+=b.spd*dt;b.z=pathZ(b.x);
   const yaw=Math.atan2(1,(pathZ(b.x+3)-pathZ(b.x-3))/6);b.yaw+=(yaw-b.yaw)*Math.min(1,dt);
   const op=b.ph;b.ph+=dt*b.spd*steed().stride;
   for(let i=0;i<4;i++){const off=[0,.5,.75,.25][i];const a=Math.floor(op/TAU*1+off),c=Math.floor(b.ph/TAU+off);if(a!==c){const[x,z]=footPos(i);FX.thud(x,z);
       if(!S.demo){near(x,z,2.3,e=>{if(!e.part)hurt(e,(45+mins()*28)*steed().tread,0,0,'beast',true)});const l=S.bb.tread||0;if(l){const r=5+l*1.3;near(x,z,r,(e,d)=>hurt(e,18+l*16+mins()*5,(e.x-x)/(d||1)*14,(e.z-z)/(d||1)*14,'beast',true));FX.ring(x,z,r*1.1,.5,0xffa050,.14)}}}}
   if(S.demo)return;
-  if(live()&&!S.school){b.fuel=Math.max(0,b.fuel-dt*(1.02+Math.min(.5,mins()*.04))*(1-(S.bb.deep||0)*.14)*(S.gale?1.35:1)*(S.boss?.75:1)*(S.fork?.3:1)*mod('burn')*steed().burn*rule('burn')*(sworn('hunger')?OATHS.hunger.burn:1))}
+  if(live()&&!S.school){b.fuel=Math.max(0,b.fuel-dt*(1.02+Math.min(.5,mins()*.04))*(1-(S.bb.deep||0)*.14)*(S.gale?1.35:1)*(S.boss?.75:1)*(S.fork?.3:1)*mod('burn')*steed().burn*grown('burn')*rule('burn')*(sworn('hunger')?OATHS.hunger.burn:1))}
   if(b.fuel<=0){S.noFuel+=dt;if(S.noFuel>1){S.noFuel=0;hurtB(9,'fuel')}}
   if(b.fuel<25&&!S.lowSaid){S.lowSaid=true;UI.say('The hearth is dying. Bring emberwood');Snd.warn()}if(b.fuel>40)S.lowSaid=false;
   b.hurtT=Math.max(0,b.hurtT-dt*3);b.roarT=Math.max(0,b.roarT-dt);
+  if(S.path)become[S.path]?.(dt);
   const cw=S.crew;if(cw.drover)b.hp=Math.min(b.max,b.hp+dt*1.6*Math.sqrt(cw.drover));
   if(cw.woodcutter&&b.fuel<97&&(S.crewT-=dt)<0){S.crewT=17/Math.sqrt(cw.woodcutter);b.fuel=Math.min(100,b.fuel+5);Snd.feed();FX.toss(b.x+3,b.z,.45)}
   if(b.hp>b.max*.7)S.thrown=2;else if(b.hp>b.max*.42&&S.thrown<1)S.thrown=1;
@@ -288,7 +305,7 @@ function openFork(){
   S.fork={t:8,opts:o};S.gale=false;S.stormT=60;UI.say('The road splits ahead');
 }
 function takeRoad(i){
-  const id=S.fork.opts[i],R0=ROUTES[id];S.region++;S.routes[S.region]={id,side:i?1:-1};S.seenRoutes.push(id);S.fork=null;
+  const id=S.fork.opts[i],R0=ROUTES[id];S.region++;S.routes[S.region]={id,side:i?1:-1};S.seenRoutes.push(id);S.fork=null;Report.mark('road',id);
   // scenery ahead is rebuilt for the new road
   for(const k of[...World.cache.keys()])if(+k.split(',')[0]*CH>=S.region*REGION_LEN-1)World.cache.delete(k);
   S.propDirty=true;S.p.tree=null;S.elite=50*(R0.eliteT||1);S.swarmT=30;S.eventT=8;S.stormT=R0.stormT?25:60;S.land=newLand();S.coach=false;S.way=null;S.curse=0;
@@ -324,5 +341,6 @@ function take(c){
   else if(c.t==='p'){const o=S.pas[c.k]||0;S.pas[c.k]=Math.min(MAXP,o+c.n);if(c.k==='hide'){const d=(S.pas.hide-o)*20;S.p.max+=d;S.p.hp+=d}}
   else if(c.t==='b'){const o=S.bb[c.k]||0;S.bb[c.k]=Math.min(MAXB,o+c.n);if(c.k==='thick'){const d=(S.bb.thick-o)*200;S.b.max+=d;S.b.hp+=d}}
   else if(c.k==='heal'){if(!(S.p.down>0))S.p.hp=S.p.max}else if(c.k==='fuel')S.b.fuel=100;else S.bonus=(S.bonus||0)+15;
+  Report.took(c);
   if(!(S.p.down>0))S.p.hp=Math.min(S.p.max,S.p.hp+S.p.max*.06);S.p.inv=Math.max(S.p.inv,.8);
 }

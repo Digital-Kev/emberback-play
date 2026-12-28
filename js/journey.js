@@ -1,17 +1,19 @@
 // Saved runs, the opening lessons, and the deeds that unlock heroes.
-const RUNKEYS=['seed','bearer','t','kills','bank','saved','lost','routes','seenRoutes','pas','bb','region','bossDone','roar','dmgBy','revive','bonus','pend','relic','hushed','level','oaths','daily','relicN','ways','steed','tale','friend','fed','roars'];
+const RUNKEYS=['seed','bearer','t','kills','bank','saved','lost','routes','seenRoutes','pas','bb','region','bossDone','roar','dmgBy','revive','bonus','pend','relic','hushed','level','oaths','daily','relicN','ways','steed','tale','friend','fed','roars','log','path','thaw','thawed','won','wonT','wonK','paid','cin','counted'];
 const Run={
   // the daily journey is kept apart, so it never replaces the main one
   get slot(){return S&&S.daily?'daily':'run'},
   // a shared journey from another day is not kept
   save(){if(S.daily&&S.daily!==Daily.today())return;S.cur=0;const o={v:1,p:{},b:{},w:{},items:[]};for(const k of RUNKEYS)o[k]=S[k];for(const k of['hp','max','logs','lvl','xp','next','tal','gold'])o.p[k]=S.p[k];for(const k of['x','hp','max','fuel'])o.b[k]=S.b[k];
     for(const k in S.w)o.w[k]={l:S.w[k].l,evo:S.w[k].evo};if(S.co){const q=S.ps[1];o.p2={bearer:q.bearer,pas:q.pas,hp:q.down>0?q.max*.5:q.hp,max:q.max,logs:q.logs,tal:q.tal,gold:q.gold,w:Object.fromEntries(Object.entries(q.w).map(([k,w])=>[k,{l:w.l,evo:w.evo}]))}}for(const i of S.items)if(i.k==='gem')o.bank+=i.v;else o.items.push({k:i.k,x:i.x,z:i.z,t:0});Store.set(Run.slot,o)},
-  peek(slot='run'){const o=Store.get(slot,null);return o&&o.v===1&&BEARERS[o.bearer]&&(!o.p2||BEARERS[o.p2.bearer])&&REGIONS[o.region]&&o.region>0&&(o.routes||[]).every(r=>!r||ROUTES[r.id])&&(slot!=='daily'||o.daily===Daily.today())?o:null},
+  // the name of the land or road a save stands in
+  where:o=>o.thaw?REGIONS[4].name:ROUTES[o.routes[o.region].id].name,
+  peek(slot='run'){const o=Store.get(slot,null);return o&&o.v===1&&BEARERS[o.bearer]&&(!o.p2||BEARERS[o.p2.bearer])&&REGIONS[o.region]&&o.region>0&&(o.thaw?o.region===4:o.region<4&&(o.routes||[])[o.region])&&(o.routes||[]).every(r=>!r||ROUTES[r.id])&&(slot!=='daily'||o.daily===Daily.today())?o:null},
   // only the journey that wrote the save may end it
   end(){const o=Store.get(Run.slot,null);if(o&&S&&o.seed===S.seed)Store.set(Run.slot,null)},
-  load(slot='run'){const o=Run.peek(slot);if(!o)return false;o.oaths=Object.keys(OATHS).filter(k=>Array.isArray(o.oaths)&&o.oaths.includes(k));o.daily=slot==='daily'?o.daily:null;newRun(o.bearer,false,o.p2&&o.p2.bearer,null,o.level,o.oaths,o.daily,[],o.steed);for(const k of RUNKEYS)if(o[k]!==undefined)S[k]=o[k];if(!Object.hasOwn(STEEDS,S.steed))S.steed='ember';S.road=Wayside.plan(S.seed);if(!LEVELS[S.level])S.level='normal';Object.assign(S.p,o.p);Object.assign(S.b,o.b);
+  load(slot='run'){const o=Run.peek(slot);if(!o)return false;o.oaths=Object.keys(OATHS).filter(k=>Array.isArray(o.oaths)&&o.oaths.includes(k));o.daily=slot==='daily'?o.daily:null;newRun(o.bearer,false,o.p2&&o.p2.bearer,null,o.level,o.oaths,o.daily,[],o.steed);for(const k of RUNKEYS)if(o[k]!==undefined)S[k]=o[k];if(!Object.hasOwn(STEEDS,S.steed))S.steed='ember';S.road=Wayside.plan(S.seed);if(!LEVELS[S.level])S.level='normal';S.log=Report.clean(S.log);if(!Object.hasOwn(PATHS,S.path))S.path='';Object.assign(S.p,o.p);Object.assign(S.b,o.b);
     S.w={};for(const k in o.w)S.w[k]={l:o.w[k].l,evo:o.w[k].evo,cd:.3};S.items=o.items;rnd=mulberry(o.seed+o.region*977);World.cache.clear();recrew();
-    S.b.z=pathZ(S.b.x);S.p.x=S.b.x+4;S.p.z=S.b.z+10;S.p.inv=2;if(o.p2){const q=S.ps[1];Object.assign(q,o.p2);q.w={};for(const k in o.p2.w)q.w[k]={...o.p2.w[k],cd:.3};q.x=S.b.x-2;q.z=S.b.z+12;q.inv=2}S.elite=50*mod('eliteT');S.swarmT=30;S.eventT=8;S.stormT=60*mod('stormT');S.coach=false;return true},
+    S.b.z=pathZ(S.b.x);S.p.x=S.b.x+4;S.p.z=S.b.z+10;S.p.inv=2;if(o.p2){const q=S.ps[1];Object.assign(q,o.p2);q.w={};for(const k in o.p2.w)q.w[k]={...o.p2.w[k],cd:.3};q.x=S.b.x-2;q.z=S.b.z+12;q.inv=2}S.elite=50*mod('eliteT');S.swarmT=30;S.eventT=8;S.stormT=60*mod('stormT');S.coach=false;if(S.thaw)Object.assign(S,{stormT:1e9,elite:45,swarmT:25,eventT:10,thawed:false});return true},
 };
 // Lessons appear one at a time, when they matter, and are never repeated once learned.
 const LESSONS=[
@@ -32,7 +34,7 @@ const Coach={
 // What ended a journey, and the one thing most worth changing next time.
 const Fate={
   // late blows weigh more, so this describes the final stretch and not the whole journey. No name means the great foe of the land.
-  note(side,by,d){const o=S.harm[side],k=by||(S.boss?S.boss.id:REGIONS[S.region].boss);o[k]=(o[k]||0)+d*Math.exp(Math.min(700,S.t/25))},
+  note(side,by,d){const o=S.harm[side],k=by||(S.boss?S.boss.id:REGIONS[S.region].boss);Report.harm(side,k,d);o[k]=(o[k]||0)+d*Math.exp(Math.min(700,S.t/25))},
   // a short key, so an online guest can be told the same thing
   judge(who){const side=who==='b'?'b':'p',l=Object.entries(S.harm[side]).sort((a,b)=>b[1]-a[1]);let k=who==='c'?'cold':l[0]?l[0][0]:'';if(k==='cold')k=S.gale?'gale':S.b.fuel<30?'dim':'cold';return k&&side+':'+k},
   NAMES:{shade:'Shades',wolf:'Ice wolves',gnawer:'Gnawers',weeper:'Weepers',burster:'Bursters',brute:'Brutes',drift:'Snowdrifts',warden:'Wardens',great:'A great one'},

@@ -39,6 +39,9 @@ const Cine=(()=>{
         shots:[{at:0,cam(k,e,l){e.set(b.x-46+k*5,7+k*2,b.z+13);l.set(b.x+30,10,b.z-3)}},
           {at:4.2,cam(k,e,l){const a=2.2+k*.5,r=17-k*4;e.set(b.x+Math.cos(a)*r,15.5-k*1.5,b.z+Math.sin(a)*r);l.set(b.x-1,10.5,b.z)}},
           {at:7.6,cam(k,e,l){const[x,z]=by(27,11);mix(e,l,[x,3,z,b.x+3,9,b.z],rest(),ez(clamp(k*2-1,0,1)))}}]})},
+    // the beast turns into something new: a slow turn around it, then back to the walk
+    grew(k){const b=S.b,h=steed()===STEEDS.tortoise?8:10;play({id:'grew',dur:4.4,lines:[[.7,PATHS[k].name,PATHS[k].line,2.9]],undo(){b.roarT=0},end:resume,
+      shots:[{at:0,cam(q,e,l){const a=.35+q*.8,[x,z]=by(Math.cos(a)*38,Math.sin(a)*38);const p=[x,14-q*2,z,b.x,h,b.z];mix(e,l,p,rest(),ez(clamp((q-.84)/.16,0,1)))}}]})},
     // a great foe goes down: slow time, a turn around the fall, then the beast roaring over it
     fell(s=2){
       const B=S.boss,b=S.b,h=B.id==='night'?6.5:4.5,q=B.parts[0],x=q.x,z=q.z,a0=Math.atan2(z-b.z,x-b.x)-1.2,full=s>1,roar=full&&S.region<3&&!S.endless,t1=full?1.4:.5,t2=full?3.2:1.9;let gone=0,up=0,pop=0;

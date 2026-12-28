@@ -14,11 +14,15 @@ const Game={
   chooseBoth(l){if(S.mode!=='draft')return;Net.record(()=>l.forEach((c,i)=>{S.cur=i;take(c);FX.ring(S.p.x,S.p.z,7,.5,PCOL[i],.15)}));S.cur=0;if(S.isRelic)S.relic--;else S.pend--;Game.draftNext()},
   choose(c){if(S.mode!=='draft')return;take(c);Snd.ui();if(S.isRelic)S.relic--;else S.pend--;const q=S.p;FX.ring(q.x,q.z,7,.5,0xffd890,.15);Game.draftNext()},
   fork(){S.mode='fork';Snd.level();keys.clear();UI.fork(S.fork.opts);if(S.net)Net.fork(S.fork.opts)},
+  become(){S.mode='path';Snd.level();keys.clear();UI.path();if(S.net)Net.path()},
+  // what the beast turns into. Online, the first of the two to choose decides
+  path(i){const k=Object.keys(PATHS)[i];if(S.mode!=='path'||!k)return;Snd.ui();if(S.net==='guest')return Net.path(i);if(S.net)Net.path(i,true);Game.grew(k)},
+  grew(k){S.mode='play';UI.play();takePath(k);for(const p of S.ps)p.inv=Math.max(p.inv,1.5);if(Cine.on)return Cine.grew(k);UI.card(PATHS[k].name,PATHS[k].line,3.5);if(S.net==='host'&&Net.idle)Game.pause(true)},
   road(i){if(S.mode!=='fork')return;Snd.ui();if(S.net==='guest')return Net.road(i);takeRoad(i);const show=Cine.want('land '+S.region);if(S.net)Net.took(i,show);S.mode='play';Run.save();UI.play();if(show)return Cine.arrive(show);UI.region(S.region);FX.flash('#eaf6f4',.9);Snd.horn();for(const p of S.ps)p.inv=Math.max(p.inv,1);if(S.net&&Net.idle)Game.pause(true)},
   pause(on,who=0){if(S.net&&!Net.askPause(on,who))return;if(on&&S.mode==='play'&&!S.demo){S.mode='pause';UI.pause(!S.net?'':who?'Player 2 paused the journey.':'You paused the journey for both of you.');keys.clear();if(S.net)Net.sign('pause',who)}else if(!on&&S.mode==='pause'){S.mode='play';UI.play();if(S.net)Net.sign('play')}},
-  endless(){S.endless=true;S.wonK=S.kills;S.dawn=0;S.mode='play';for(const p of S.ps){p.down=0;p.inv=3;p.hp=p.max;p.x=S.b.x+6;p.z=S.b.z+9+S.ps.indexOf(p)*3;p.wp=(p.wp||0)+1;p.nt=null}S.b.hp=S.b.max;S.elite=20;S.cap=300;S.nextBoss=S.b.x+170;S.endN=0;R.cine=null;UI.play();UI.card('Endless night','It was only the first morning',4);if(S.net)Net.endless()},
+  endless(){S.endless=true;Report.mark('endless');S.wonK=S.kills;S.dawn=0;S.mode='play';for(const p of S.ps){p.down=0;p.inv=3;p.hp=p.max;p.x=S.b.x+6;p.z=S.b.z+9+S.ps.indexOf(p)*3;p.wp=(p.wp||0)+1;p.nt=null}S.b.hp=S.b.max;S.elite=20;S.cap=300;S.nextBoss=S.b.x+170;S.endN=0;R.cine=null;UI.play();UI.card('Endless night','It was only the first morning',4);if(S.net)Net.endless()},
   // the fifth land, after the dawn
-  thaw(){if(!S.won||S.thaw||S.endless||S.daily||!META.thaw&&S.level!=='hard')return;UI.clear();enterThaw();UI.play();UI.region(4);FX.flash('#fff6dc',.9);Snd.horn();if(S.net)Net.thaw()},
+  thaw(){if(!S.won||S.thaw||S.endless||S.daily||!META.thaw&&S.level!=='hard')return;UI.clear();enterThaw();UI.play();UI.region(4);FX.flash('#fff6dc',.9);Snd.horn();Report.mark('thaw');Run.save();if(S.net)Net.thaw()},
   roar(){if(S.net)Net.roar();else doRoar()},
 };
 addEventListener('keydown',e=>{if(Keys.grab){e.preventDefault();if(!e.repeat)UI.keyTook(Keys.take(e.code));return}if(/^(Arrow|Key[WASD])/.test(e.code))useTouch=false;if(/^(Arrow|Space|Slash)/.test(e.code)&&!/INPUT/.test(e.target.tagName)&&!(e.target.tagName==='BUTTON'&&(S.mode!=='play'||S.demo)))e.preventDefault();if(e.repeat)return;keys.add(e.code);
@@ -27,7 +31,7 @@ addEventListener('keydown',e=>{if(Keys.grab){e.preventDefault();if(!e.repeat)UI.
   if(e.code==='Escape'||Keys.is('pause',e.code)){if(UI.back())return;if(S.mode==='pause')Game.pause(false);else Game.pause(true)}
   if(S.mode==='play'){if(shared()&&/^(Enter|NumpadEnter|ShiftRight|Numpad0)$/.test(e.code)){e.preventDefault();inp2.dash=true}else if(Keys.is('dash',e.code)){if(e.target.tagName!=='BUTTON')e.preventDefault();inp.dash=true}if(Keys.is('roar',e.code)||shared()&&/^(Slash|NumpadDecimal)$/.test(e.code))Game.roar()}
   if(S.mode==='draft'&&shared()){const a=['Digit1','Digit2','Digit3'].indexOf(e.code),b=['Digit8','Digit9','Digit0','Numpad1','Numpad2','Numpad3'].indexOf(e.code);if(a>=0)UI.pick(a,0);if(b>=0)UI.pick(b%3,1)}
-  else if(S.mode==='draft'||S.mode==='fork'){const n=['Digit1','Digit2','Digit3','Numpad1','Numpad2','Numpad3'].indexOf(e.code);if(n>=0)UI.pick(n%3)}});
+  else if(/^(draft|fork|path)$/.test(S.mode)){const n=['Digit1','Digit2','Digit3','Numpad1','Numpad2','Numpad3'].indexOf(e.code);if(n>=0)UI.pick(n%3)}});
 addEventListener('keyup',e=>keys.delete(e.code));
 addEventListener('blur',()=>{keys.clear();if(!Dbg.bot&&!S.net)Game.pause(true)});document.addEventListener('visibilitychange',()=>{if(document.hidden){if(!Dbg.bot||S.net)Game.pause(true);Snd.suspend()}else Snd.resume();Net.away(document.hidden)});
 $('bPause').onclick=()=>Game.pause(true);
@@ -45,7 +49,7 @@ function readInput(){
   // one gamepad in co-op belongs to player 2; with two, the first is player 1
   const pads=[...(navigator.getGamepads?.()||[])].filter(Boolean).slice(0,co?2:1);
   pads.forEach((g,n)=>{const who=co&&pads.length===1?1:n,to=who?inp2:inp,pv=padPrev[n];if(hyp(g.axes[0],g.axes[1])>.2){to.x+=g.axes[0];to.z+=g.axes[1]}
-    const b=g.buttons.map(q=>q.pressed),hit=i=>b[i]&&!pv[i];if(S.mode==='play'){if(hit(0)||hit(5))to.dash=true;if(hit(2)||hit(3))Game.roar()}else if(S.mode==='draft'||S.mode==='fork'){if(hit(2))UI.pick(0,who);if(hit(0))UI.pick(1,who);if(hit(1))UI.pick(2,who)}if(b.some(Boolean)||hyp(g.axes[0],g.axes[1])>.3)padAt=performance.now();if(hit(9)&&Cine.busy)Cine.skip();else if(hit(9))Game.pause(S.mode==='play');padPrev[n]=b});
+    const b=g.buttons.map(q=>q.pressed),hit=i=>b[i]&&!pv[i];if(S.mode==='play'){if(hit(0)||hit(5))to.dash=true;if(hit(2)||hit(3))Game.roar()}else if(/^(draft|fork|path)$/.test(S.mode)){if(hit(2))UI.pick(0,who);if(hit(0))UI.pick(1,who);if(hit(1))UI.pick(2,who)}if(b.some(Boolean)||hyp(g.axes[0],g.axes[1])>.3)padAt=performance.now();if(hit(9)&&Cine.busy)Cine.skip();else if(hit(9))Game.pause(S.mode==='play');padPrev[n]=b});
 }
 // Debug hooks and an autoplay bot, used for balance checks from the console.
 const Dbg={bot:false,
@@ -59,21 +63,23 @@ const Dbg={bot:false,
     if(goal)att(...goal);else{let g=null,q=14;for(const i of S.items){const m=hyp(i.x-p.x,i.z-p.z)*(i.k==='gem'?1:.4);if(m<q){q=m;g=i}}if(g)att(g.x,g.z,1);if(d>13)att(b.x,b.z,.9)}
     const l=hyp(x,z)||1;inp.x=x/Math.max(1,l);inp.z=z/Math.max(1,l);if(l>4.5&&p.dashCd<=0)inp.dash=true;if(S.roar>=100&&(S.en.length>45||S.boss))Game.roar()},
   // fast-forward without drawing
-  run(sec,draftRandom){const n=sec*60|0;for(let i=0;i<n;i++){if(S.mode==='cine'||S.mode==='win'){R.frame(1/60,false);if(S.mode==='win'&&!R.cine)break;continue}if(S.mode==='play'&&(S.pend>0||S.relic>0)){while(S.pend>0||S.relic>0){const r=S.relic>0;S.ps.forEach((_,i)=>{S.cur=i;const d=draft(r);const c=d.find(q=>q.t==='evo')||(draftRandom?d[0]:d.find(q=>q.t==='w')||d[0]);take(c)});S.cur=0;r?S.relic--:S.pend--}}if(S.fork&&S.fork.t<=0){const i=Dbg.road?Math.max(0,S.fork.opts.indexOf(Dbg.road)):Math.random()*2|0;takeRoad(i)}if(S.mode!=='play')break;if(S.alert)Dbg.al=(Dbg.al||0)+1;Dbg.both();step(1/60,inp,inp2)}return Dbg.info()},
-  info:()=>({mode:S.mode,t:Math.round(S.t),x:Math.round(S.b.x),region:S.region,boss:S.boss&&[S.boss.id,Math.round(S.boss.hp)],hp:Math.round(S.p.hp),max:S.p.max,warm:Math.round(S.p.warm),fuel:Math.round(S.b.fuel),beast:Math.round(S.b.hp),lvl:S.p.lvl,top:Object.entries(S.dmgBy).sort((a,b)=>b[1]-a[1]).slice(0,7).map(d=>d[0]+':'+Math.round(d[1])).join(' '),kills:S.kills,en:S.en.length,saved:S.saved.length,lost:S.lost.length,hushed:S.hushed||0,land:Math.round((S.dmgBy.ice||0)+(S.dmgBy.snow||0)),crew:JSON.stringify(S.crew),roads:S.seenRoutes.join('>'),by:S.deadBy,w:Object.entries(S.w).map(([k,w])=>k+w.l+(w.evo?'*':'')).join(' '),pas:JSON.stringify(S.pas)+JSON.stringify(S.bb)}),
+  run(sec,draftRandom){const n=sec*60|0;for(let i=0;i<n;i++){if(S.mode==='cine'||S.mode==='win'){R.frame(1/60,false);if(S.mode==='win'&&!R.cine)break;continue}if(S.mode==='play'&&(S.pend>0||S.relic>0)){while(S.pend>0||S.relic>0){const r=S.relic>0;S.ps.forEach((_,i)=>{S.cur=i;const d=draft(r);const c=d.find(q=>q.t==='evo')||(draftRandom?d[0]:d.find(q=>q.t==='w')||d[0]);take(c)});S.cur=0;r?S.relic--:S.pend--}}if(ripe()&&Dbg.path!=='none')takePath(Dbg.path||Object.keys(PATHS)[Math.random()*3|0]);if(S.fork&&S.fork.t<=0){const i=Dbg.road?Math.max(0,S.fork.opts.indexOf(Dbg.road)):Math.random()*2|0;takeRoad(i)}if(S.mode!=='play')break;if(S.alert)Dbg.al=(Dbg.al||0)+1;Dbg.both();step(1/60,inp,inp2)}return Dbg.info()},
+  info:()=>({mode:S.mode,t:Math.round(S.t),x:Math.round(S.b.x),region:S.region,boss:S.boss&&[S.boss.id,Math.round(S.boss.hp)],hp:Math.round(S.p.hp),max:S.p.max,warm:Math.round(S.p.warm),fuel:Math.round(S.b.fuel),beast:Math.round(S.b.hp),lvl:S.p.lvl,top:Object.entries(S.dmgBy).sort((a,b)=>b[1]-a[1]).slice(0,7).map(d=>d[0]+':'+Math.round(d[1])).join(' '),kills:S.kills,en:S.en.length,saved:S.saved.length,lost:S.lost.length,hushed:S.hushed||0,path:S.path,land:Math.round((S.dmgBy.ice||0)+(S.dmgBy.snow||0)),crew:JSON.stringify(S.crew),roads:S.seenRoutes.join('>'),by:S.deadBy,w:Object.entries(S.w).map(([k,w])=>k+w.l+(w.evo?'*':'')).join(' '),pas:JSON.stringify(S.pas)+JSON.stringify(S.bb)}),
 };
 // a short buzz on phones, and on a gamepad that is in use
 function Buzz(a){if(!OPT.buzz||!S||S.demo)return;try{if(useTouch)navigator.vibrate?.(Math.round(20+a*80));if(performance.now()-padAt<15000)for(const g of navigator.getGamepads?.()||[])g?.vibrationActuator?.playEffect?.('dual-rumble',{duration:80+a*260,strongMagnitude:Math.min(1,a),weakMagnitude:Math.min(1,a*.7)})?.catch?.(()=>{})}catch{}}
 let lastT=0,slow=0,frames=0,hush=0; // hush: the world behind an open guide is redrawn only now and then
+const still=()=>/^(pause|draft|fork|path)$/.test(S.mode);
 function tick(dt){
   readInput();if(Dbg.bot&&S.mode==='play'){Dbg.both()}
   if(S.mode==='dead'&&!S.fell&&Cine.on){S.fell=1;Cine.lose()}
-  if(S.net==='guest'){Net.guest(dt);R.frame(S.mode==='pause'||S.mode==='draft'||S.mode==='fork'?0:dt);UI.tick(dt);mood();return}
+  if(S.net==='guest'){Net.guest(dt);R.frame(still()?0:dt);UI.tick(dt);mood();return}
   if(S.mode==='play'&&!S.demo&&(S.pend>0||S.relic>0)&&!S.ps.some(p=>p.dash>0))Game.draftNext();
+  if(ripe())Game.become();
   if(S.mode==='play'&&S.fork&&S.fork.t<=0)Game.fork();
   let sd=dt;if(FX.stop>0){FX.stop-=dt;sd=dt*.08}
   if(S.net){Net.hostStep(sd);Net.push(dt)}else{step(sd,inp,inp2);if(S.school)School.tick(sd)}if(S.mode==='dead')Run.end();if(S.mode==='dead'&&S.deadT>2.1&&!Cine.busy)UI.results(false);
-  const frozen=S.mode==='pause'||S.mode==='draft'||S.mode==='fork';R.frame(frozen?0:sd,!Studio.busy||++hush%30===1);UI.tick(dt);mood();
+  const frozen=still();R.frame(frozen?0:sd,!Studio.busy||++hush%30===1);UI.tick(dt);mood();
 }
 function mood(){
   if(Snd.on){const p=S.p;Snd.mood(S.demo?.12:clamp(S.en.length/170+mins()*.035+(p.hp/p.max<.35?.2:0),.1,1),S.boss&&S.mode!=='over'?S.boss.id:'',S.demo?0:S.region);Snd.seq()}
@@ -81,6 +87,6 @@ function mood(){
 function loop(t){requestAnimationFrame(loop);const raw=(t-lastT)/1000;lastT=t;if(raw<=0)return;const dt=Math.min(raw,1/24);
   if(raw<.2&&S.mode==='play'&&!S.demo){frames++;slow+=raw;if(frames>=240){if(slow/frames>1/36&&OPT.quality>=1&&!document.hidden){OPT.quality=.5;R.size();UI.say('Detail lowered to keep things smooth')}frames=0;slow=0}}
   tick(dt)}
-window.EB={get S(){return S},Studio,Book,School,Deeds,Net,Dbg,Cine,Voice,Photo,Card,Tales,Keys,Look,Game,Run,Daily,Fate,R,FX,UI,step,tick,startBoss,foe,F,World,take,hurtP,META,OPT};
+window.EB={get S(){return S},Studio,Book,School,Deeds,Net,Dbg,Cine,Voice,Photo,Card,Tales,Keys,Look,Game,Run,Daily,Fate,Report,R,FX,UI,step,tick,startBoss,foe,F,World,take,hurtP,META,OPT};
 Look.apply();addEventListener('resize',()=>Look.apply());Game.title();requestAnimationFrame(loop);if(/^#join-[a-z]{5}$/i.test(location.hash)){Net.view='home';UI.online(location.hash.slice(6).toUpperCase())}
 {const m=/^#daily-(\d{8})$/.exec(location.hash);if(m){UI.daily(Daily.valid(+m[1])?+m[1]:0);history.replaceState(null,'',location.pathname+location.search)}}document.fonts?.ready.then(()=>{$('load').style.opacity=0;setTimeout(()=>$('load').remove(),900)});

@@ -100,6 +100,14 @@ const STEEDS={
   elk:{name:'the Long Elk',short:'Long Elk',desc:'Walks a quarter faster and you learn 20% more, but it has 35% less health.',hp:.65,spd:1.25,burn:1.08,folk:.9,xp:1.2,tread:.8,stride:.5,feet:[1.7,4.3,-4.6],head:[0,5.6,8.8],helm:.62,side:.78,leg:.72,drumX:-.5,need:{k:'boss',n:2,goal:'Defeat Mother Under Ice, the second great foe.'}},
   tortoise:{name:'the Old Tortoise',short:'Old Tortoise',desc:'60% more health, heavier steps, and room for far more people. It walks a fifth slower.',hp:1.6,spd:.8,burn:.9,folk:.6,xp:.92,tread:1.6,stride:.8,feet:[4.7,5,-5.2],head:[0,-1.6,9.6],helm:.8,side:1.36,leg:1.3,drumX:.9,need:{k:'folk',n:10,goal:'Have 10 rescued people aboard in one journey.'}},
 };
+// What the beast becomes after the second great foe, once in a journey. Numbers multiply, and any left out changes nothing.
+// hp, spd, harm, burn and light are the beast's. step: the players' pace. roar: how fast it fills. fight: the one thing it does by itself (see beast in sim.js)
+const PATHS={
+  fortress:{name:'The Fortress',short:'Fortress',gain:'A quarter more health and 15% less harm. Foes that strike it are hurt and thrown back.',cost:'It walks 6% slower.',line:'Stone on every side',tip:'The safest choice, and a good one if gnawers and brutes keep reaching the beast.',hp:1.25,harm:.85,spd:.94},
+  furnace:{name:'The Furnace',short:'Furnace',gain:'It breathes fire at the crowd every 4 seconds, and its light reaches 12% farther.',cost:'The hearth burns 15% faster.',line:'The fire has a mouth now',tip:'Strongest against crowds. Bring wood more often, or find woodcutters and Great Hearth.',burn:1.15,light:1.12},
+  runner:{name:'The Runner',short:'Runner',gain:'It walks 10% faster and charges through crowds. You move 8% faster, and the roar fills 20% sooner.',cost:'Each great foe comes sooner, before you have grown as much.',line:'It has remembered how to run',tip:'Good when you are already strong, or when wood is short. Stay near it when it lowers its head to charge.',spd:1.1,step:1.08,roar:1.2},
+};
+const grown=k=>S&&S.path&&PATHS[S.path][k]||1;
 const steed=()=>STEEDS[S&&S.steed]||STEEDS.ember;
 const MAXW=6,MAXP=5,MAXB=4,SLOTW=5,SLOTP=6,SLOTB=4;
 const BEARERS={
@@ -196,6 +204,7 @@ const ICON={
   bones:'M4 20C4 9 8 4 12 4s8 5 8 16M8 20c0-7 1-11 4-11s4 4 4 11M12 4v16',vale:'M2 18c4-8 7-8 10-2 3-7 6-6 10 2M12 8V4M7 21h10',cinder:'M12 21V10M12 14l5-4M12 12 7 8M12 10a4 4 0 1 1 .1 0M17 10a2 2 0 1 0 .1 0',pass:'M2 20 9 6l4 7 3-5 6 12M3 4h7M14 4h6',
   wolves:'M4 4l4 4h8l4-4v8l-4 4-4 5-4-5-4-4V4ZM9 12h.1M15 12h.1',field:'M5 4l12 14M19 4 7 18M4 16l5 4M20 16l-5 4',
   tower:'M7 21 9 9M17 21 15 9M6 9h12V5h-3v2h-2V5h-2v2H9V5H6v4ZM8 16h8',drum:'M4 8c0-4 16-4 16 0v8c0 4-16 4-16 0V8ZM4 8c0 4 16 4 16 0M8 11v8M16 11v8',
+  fortress:'M4 21V7h3v3h3V7h4v3h3V7h3v14H4ZM10 21v-5h4v5M7 14h.1M17 14h.1',furnace:'M4 21V11l5 3v-3l5 3V4h5v17H4ZM8 18h.1M12 18h.1M16 18h.1M15 2h3',runner:'M3 17h7l4-4 3 2 4-1M14 13l-3-4 5-3 4 2M2 9h6M3 13h4',
   thick:'M12 3l8 3v5l-8 3-8-3V6l8-3ZM4 14l8 3 8-3M4 18l8 3 8-3',deep:'M12 3c1 5 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 3-6 1 2 2 2 3-6Z',
 };
 const icon=k=>`<svg viewBox="0 0 24 24"><path d="${ICON[k]}"/></svg>`;

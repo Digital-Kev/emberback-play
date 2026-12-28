@@ -184,3 +184,6 @@ body:has(#screen:not(:empty)) #coach.step{visibility:hidden}
 #screen.title>*{zoom:1}.big .title .lead,.big .title .keys,.big .title aside>*{zoom:min(var(--zs,1),1.2)}.big .title aside{width:min(470px,100%)}
 @media(min-width:821px){.big .title h1{font-size:min(190px,14vw,(92vw - 502px)/5)}}
 @media(max-width:820px){.big #fire{width:calc(120px/var(--z))}.big #vitals{width:calc(150px/var(--z))}.big #acts button{width:calc(74px/var(--z));height:calc(74px/var(--z));font-size:calc(16px/var(--z))}.big #card{bottom:19%}}
+/* what the beast becomes */
+.paths .deal .pic{width:min(100%,210px);background:#1d5163;border-radius:4px 22px 4px 22px;margin-bottom:12px}.paths .deal small{font-size:15px;font-weight:700;color:#8a2f25}
+@media(max-width:820px){.paths .deal button{grid-template-columns:92px 1fr}.paths .deal .pic{width:92px;grid-row:1/4;margin:0}.paths .deal small{margin:0}}

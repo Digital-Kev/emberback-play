@@ -202,6 +202,27 @@ function makeBeast(mat,kind='ember'){
   k=new Kit().cyl(.09,.09,3.2,0,13,-6.2,WOOD).box(.08,1.3,2.5,0,13.8,-7.5,RED).box(.1,.25,2.5,0,13.3,-7.5,GOLD);for(const s of[1,-1])k.ico(.34,s*1.7,9.4,-4.6,GOLD,{glow:2.4});add('tower',3,k);
   const drum=(s,x,y,z,r)=>{const q={r:[0,0,Math.PI/2]};return new Kit().cyl(r,r,1.3,s*x,y,z,RED,q,10).cyl(r*1.07,r*1.07,.22,s*(x+.55),y,z,GOLD,q,10).cyl(r*.92,r*.92,.12,s*(x+.7),y,z,BONE,q,10)};
   const dx=4.9+rig.drumX,dz=4.3+rig.drumX;add('drum',0,drum(1,dx,3.2,1.6,1.35));add('drum',1,drum(-1,dx,3.2,1.6,1.35));add('drum',2,drum(1,dz,3.5,-5.6,1.1));add('drum',3,drum(-1,dz,3.5,-5.6,1.1));
+  // what it becomes halfway: paths[id] is shown whole. fit: how far the flanks and head are drawn in on a leaner beast
+  const paths=g.paths={},grow=(id,k,p=body,fit=0)=>{const m=mk(k,p);m.visible=false;if(p===head)m.scale.setScalar(rig.helm);else if(fit)m.scale.x=rig.side;else if(p!==body)m.scale.set(rig.leg,1,rig.leg);(paths[id]=paths[id]||[]).push(m)};
+  const S1=0x8d97a4,S2=0x727c8c,S3=0xa9b2bb,HOT=0xff6a20,TEAL=0x3fa79a,wide=elk?4.5:4.9;
+  // Fortress: ramparts along the deck, four round towers and a stone brow
+  k=new Kit();for(const s of[1,-1]){k.box(.8,2.1,6.4,s*wide,4,-1.8,S1);for(let i=0;i<5;i++)k.box(.95,.8,.75,s*wide,5.4,-4.4+i*1.3,i%2?S3:S2);for(let i=0;i<7;i++)k.box(.12,.5,.8,s*(wide+.42),3.4+(i%2)*.95,-4.5+i*.9,i%3?S2:S3);k.box(.96,.18,6.5,s*wide,5.02,-1.8,SNOW)}
+  for(const s of[1,-1])for(const z of[1.7,-5.2]){const x=s*(wide+.1);k.cyl(1.05,1.25,4.4,x,4.9,z,S2,{},9).cyl(1.35,1.1,.6,x,7.2,z,S1,{},9);for(let i=0;i<5;i++){const a=i/5*TAU;k.box(.5,.7,.5,x+Math.cos(a)*1.05,7.8,z+Math.sin(a)*1.05,S3)}k.box(.3,.8,.3,x+s*1.02,5.4,z,GOLD,{glow:1.7})}
+  grow('fortress',k);
+  k=new Kit().box(3.3,1.1,1.1,0,1.9,2.3,S1,{r:[.35,0,0]}).box(2.3,1.3,.9,0,.7,3.4,S2,{r:[.6,0,0]}).box(3.5,.25,1.2,0,2.5,2.1,SNOW,{r:[.35,0,0]});for(const s of[1,-1])k.box(.7,2.2,2,s*1.9,.3,1.3,S1,{r:[0,0,s*.12]});grow('fortress',k,head);
+  k=new Kit();for(const s of[1,-1])for(let i=0;i<4;i++)k.box(.5,2.9,1.55,s*(4.25-(i%2)*.12),-.6,-4.6+i*1.75,i%2?S1:S2,{r:[0,0,s*-.06]});grow('fortress',k,body,1);
+  // Furnace: iron stacks behind the hearth, a banked fire twice the size, and heat showing through its sides
+  k=new Kit().cyl(2.9,2.3,1.1,0,5.6,-1.3,0x3a3f4a,{},10).cyl(3,3,.25,0,6.15,-1.3,HOT,{glow:1.5},10).ico(2.1,0,6.7,-1.3,FLAME,{glow:1.8,s:[1.1,.9,1.1],j:.32},1);
+  for(const[x,z,h]of[[2.9,1.3,4.6],[-2.9,1.3,5.4],[3.9,-5.1,3.8],[-3.9,-5.1,3.2]])k.cyl(.62,.9,h,x,4+h/2,z,0x3a3f4a,{},8).cyl(.85,.85,.35,x,4+h*.55,z,0x7a4a1c,{},8).cyl(.86,.7,.55,x,4+h,z,0x4c5260,{},8).cyl(.55,.55,.2,x,4.3+h,z,HOT,{glow:2.2},8);
+  grow('furnace',k);
+  k=new Kit();for(const s of[1,-1])for(let i=0;i<4;i++){const z=-4.4+i*2;k.box(.35,2.7,1.5,s*4.25,-.5,z,0x3a3f4a,{r:[0,0,s*-.06]});for(let j=0;j<3;j++)k.box(.2,.32,1.05,s*4.45,.35-j*.8,z,HOT,{glow:2,r:[0,0,s*-.06]})}grow('furnace',k,body,1);
+  k=new Kit().box(2.6,.4,.7,0,-1.5,3.2,0x3a3f4a,{r:[.3,0,0]}).box(1.9,.5,.35,0,-1.05,3.65,HOT,{glow:2.3});for(const s of[1,-1])k.cone(.3,1.2,s*1,-.8,3.7,0x4c5260,{r:[.5,0,s*.25]},4).tube([[s*1.5,1.4,2],[s*2,.2,1.6],[s*1.7,-1.2,1.8]],.16,.12,HOT,{glow:1.8});grow('furnace',k,head);
+  // Runner: swept plumes, long streamers and gold at the ankles
+  k=new Kit();for(const s of[1,-1])for(let i=0;i<6;i++)k.cone(.8,6.2-i*.5,s*(4.5+i*.2),5.3-i*.62,2.2-i*.3,[TEAL,0xf1ece0,GOLD][i%3],{r:[-1.2-i*.1,0,-s*(.55+i*.09)]},4);
+  for(const s of[1,-1]){k.cyl(.13,.16,5.4,s*3.9,6.6,-4.9,WOOD,{},6).ico(.3,s*3.9,9.4,-4.9,GOLD,{glow:1.8});for(const[j,y,c]of[[0,8.2,RED],[1,6.8,TEAL]])for(let i=0;i<5;i++){const h=1.25-i*.2;k.box(.12,h,1.75,s*(3.9+Math.sin(i*1.1+j)*.45),y+Math.sin(i*1.25+j)*.35,-5.8-i*1.65,c,{r:[Math.cos(i*1.25+j)*-.22,Math.cos(i*1.1+j)*.25*s,0]}).box(.15,.16,1.75,s*(3.9+Math.sin(i*1.1+j)*.45),y-h/2+Math.sin(i*1.25+j)*.35,-5.8-i*1.65,GOLD,{r:[Math.cos(i*1.25+j)*-.22,Math.cos(i*1.1+j)*.25*s,0]})}}
+  grow('runner',k);
+  k=new Kit();for(let i=0;i<7;i++)k.cone(.42,3.6-Math.abs(i-3)*.45,(i-3)*.42,2.6,-.7,[TEAL,0xf1ece0,GOLD][i%3],{r:[-1.05,0,-(i-3)*.16]},4);k.box(2.6,.5,.4,0,1.5,2.1,GOLD,{r:[.3,0,0]});grow('runner',k,head);
+  for(const l of g.legsB){k=new Kit().cyl(1.35,1.45,.4,0,-2.6,0,GOLD,{glow:.4},8).cyl(1.3,1.38,.4,0,-1.7,0,TEAL,{},8);for(const s of[1,-1])k.cone(.38,2.6,s*1.2,-1.9,-1.3,0xf1ece0,{r:[-2.1,0,-s*.3]},4);grow('runner',k,l.shin)}
   body.position.y=9.6;
   return g;
 }

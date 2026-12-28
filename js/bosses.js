@@ -107,12 +107,12 @@ function winter(B,dt,dx,dz,d,a,rage,sp){
 }
 function bossDie(){const B=S.boss;B.hp=0;B.dying=.01;S.hz.length=0;for(const s of S.es)s.dead=true;Snd.horn();FX.hit(.25);FX.shake(1);FX.flash('#fff2d8',.6);for(const e of S.en)if(!e.part)e.stun=4;const s=Cine.want('fell '+B.id);if(s){if(S.net)Net.fell(s);Cine.fell(s)}}
 function bossGone(){
-  const B=S.boss;for(const e of B.parts){e.dead=true;FX.burst(e.x,3,e.z,30,0xfff0d0,16,1.2)}
+  const B=S.boss;Report.mark('boss',B.id);for(const e of B.parts){e.dead=true;FX.burst(e.x,3,e.z,30,0xfff0d0,16,1.2)}
   for(let i=0;i<4;i++)FX.ring(B.x,B.z,20+i*9,.8+i*.2,0xffd890,.1);Snd.boom(1.5);FX.shake(1);
   for(const e of[...S.en])if(!e.part&&!e.dead&&!e.elite)kill(e);
   for(let i=0;i<26;i++)gem(B.x+(rnd()-.5)*12,B.z+(rnd()-.5)*12,3+S.region*3);S.items.push({k:'chest',x:B.x,z:B.z,t:0},{k:'heart',x:B.x+3,z:B.z,t:0},{k:'heart',x:B.x-3,z:B.z,t:0});for(let i=0;i<4;i++)S.items.push({k:'log',x:B.x+(rnd()-.5)*8,z:B.z+(rnd()-.5)*8,t:0});
   S.boss=null;S.bossDone++;for(const p of S.ps)if(p.down>0)getUp(p,.5);
   if(S.endless){S.elite=30;S.b.hp=Math.min(S.b.max,S.b.hp+S.b.max*.3)}
-  else if(S.region>=3){if(S.region===4)S.thawed=true;S.gale=false;S.won=true;S.wonT=S.t;S.mode='win';for(const e of S.en)e.dead=true;UI.victory()}
+  else if(S.region>=3){if(S.region===4)S.thawed=true;S.gale=false;S.won=true;S.wonT=S.t;Report.mark(S.region===4?'green':'dawn');S.mode='win';for(const e of S.en)e.dead=true;UI.victory()}
   else{S.b.hp=Math.min(S.b.max,S.b.hp+S.b.max*.3);openFork()}
 }
