@@ -5,8 +5,8 @@ const School=(()=>{
   // an emberwood tree where we want one, clear of other scenery
   const plant=(x,z)=>{World.near(x,z,4,o=>{o.gone=true});World.chunk(Math.floor(x/CH),Math.floor(z/CH)).push({k:'ember',x,z,s:1.1,rot:x,hp:4,gone:false,shake:0});S.propDirty=true};
   const STEPS=[
-    {name:'Move',txt:()=>useTouch?'Drag anywhere on the screen to walk.':`Walk with ${key('W')}${key('A')}${key('S')}${key('D')} or the arrow keys.`,ok:()=>S.moved>16},
-    {name:'Dash',hud:'#bDash',set:q=>{q.n=S.dashes},txt:()=>useTouch?'Tap Dash. Nothing can touch you while you dash.':`Press ${key('Space')} to dash. Nothing can touch you while you dash.`,ok:q=>S.dashes>q.n},
+    {name:'Move',txt:()=>useTouch?'Drag anywhere on the screen to walk.':`Walk with ${Keys.walk} or the arrow keys.`,ok:()=>S.moved>16},
+    {name:'Dash',hud:'#bDash',set:q=>{q.n=S.dashes},txt:()=>useTouch?'Tap Dash. Nothing can touch you while you dash.':`Press ${Keys.kbd('dash')} to dash. Nothing can touch you while you dash.`,ok:q=>S.dashes>q.n},
     {name:'The cold',hud:'#vitals',txt:()=>'The glowing ring on the snow is the edge of the firelight. Step outside it and watch your warmth fall.',ok:()=>S.p.cold&&S.p.warm<82},
     {name:'The firelight',hud:'#vitals',txt:()=>'If warmth runs out, you freeze. Step back inside the ring to warm up.',ok:()=>!S.p.cold&&S.p.warm>97},
     {name:'Emberwood',lesson:'wood',set:()=>{S.b.fuel=42;const b=S.b;plant(b.x+24,b.z+13);plant(b.x+29,b.z+9)},txt:()=>'The fire needs wood. Follow the arrow to a glowing tree and stand beside it to chop. Collect 3 logs.',ok:()=>S.p.logs>=3},
@@ -18,7 +18,7 @@ const School=(()=>{
     {name:'Read the ground',set:q=>{q.n=0;q.w=.6},txt:q=>`Magenta means danger. Leave the shape before it fills. ${q.miss?'That one caught you. ':''}Escaped ${q.n} of 2.`,ok:q=>q.n>=2,end:()=>{S.hz.length=0},
       tick:(q,dt)=>{if((q.w-=dt)<0){q.w=3.1;S.hz.push({k:'disc',x:S.p.x,z:S.p.z,r:4,t:0,dur:1.9,dmg:0,fn:h=>{q.miss=hyp(S.p.x-h.x,S.p.z-h.z)<h.r+.3;if(!q.miss)q.n++}})}}},
     {name:'Rescue',set:()=>{const b=S.b;S.folk.push({x:b.x-14,z:b.z+20,name:'Oda',role:'healer',st:0,t:0,ph:0})},txt:()=>S.folk.some(f=>f.st===1)?'Oda is following you. Lead them back to the beast.':'Someone is stranded. Follow the gold arrow and stand in their circle until they join you.',ok:()=>S.saved.length>0,end:()=>{S.folk.length=0}},
-    {name:'Roar',hud:'#bRoar',set:q=>{S.roar=100;q.n=S.roars;const b=S.b;for(let i=0;i<18;i++){const a=i/18*TAU;foe(F.shade,b.x+Math.cos(a)*22,b.z+Math.sin(a)*22)}},txt:()=>useTouch?'Felling foes fills the roar. It is full now, so tap Roar and let the beast answer.':`Felling foes fills the roar. It is full now, so press ${key('E')} and let the beast answer.`,ok:q=>S.roars>q.n&&!S.rw},
+    {name:'Roar',hud:'#bRoar',set:q=>{S.roar=100;q.n=S.roars;const b=S.b;for(let i=0;i<18;i++){const a=i/18*TAU;foe(F.shade,b.x+Math.cos(a)*22,b.z+Math.sin(a)*22)}},txt:()=>useTouch?'Felling foes fills the roar. It is full now, so tap Roar and let the beast answer.':`Felling foes fills the roar. It is full now, so press ${Keys.kbd('roar')} and let the beast answer.`,ok:q=>S.roars>q.n&&!S.rw},
   ];
   const A={
     STEPS,

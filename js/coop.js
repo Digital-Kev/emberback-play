@@ -19,7 +19,7 @@ const shared=()=>S.co&&!S.net,view=()=>{if(!S.net)return focus();const p=S.ps[S.
 function tether(p){if(!shared())return;const o=S.ps[1-S.cur];if(o.down>0)return;p.x=clamp(p.x,o.x-REACH_X,o.x+REACH_X);p.z=clamp(p.z,o.z-REACH_Z,o.z+REACH_Z)}
 function goDown(p){const i=S.ps.indexOf(p);p.down=25;p.rez=0;p.hp=0;p.dash=0;p.moving=0;for(const q of S.items)if(q.pull===i+1)q.pull=0;
   for(;p.logs>0;p.logs--)S.items.push({k:'log',x:p.x+(rnd()-.5)*3,z:p.z+(rnd()-.5)*3,t:0});
-  Snd.warn();FX.shake(.6);Net.to(i,()=>FX.flash('#ff3f8e',.3));if(S.net)Net.tellBoth(v=>v===i?'You are down. Your friend can help you up':`Player ${i+1} is down. Stand by them to help them up`,3.5);else UI.say(`Player ${i+1} is down. Stand by them to help them up`,3.5)}
+  Snd.warn();FX.shake(.6);Net.to(i,()=>FX.flash(Look.css,.3));if(S.net)Net.tellBoth(v=>v===i?'You are down. Your friend can help you up':`Player ${i+1} is down. Stand by them to help them up`,3.5);else UI.say(`Player ${i+1} is down. Stand by them to help them up`,3.5)}
 function getUp(p,share){p.down=0;p.rez=0;p.hp=p.max*share;p.warm=Math.max(p.warm,80);p.inv=2.5;Snd.save();FX.ring(p.x,p.z,7,.6,PCOL[S.ps.indexOf(p)],.14);near(p.x,p.z,7,(e,d)=>{if(!e.part){e.kx+=(e.x-p.x)/(d||1)*20;e.kz+=(e.z-p.z)/(d||1)*20;e.stun=Math.max(e.stun,1)}})}
 function helpUp(dt){if(!S.co)return;S.ps.forEach((p,i)=>{if(!(p.down>0))return;const o=S.ps[1-i];p.down-=dt;p.hurtT=0;
     if(!(o.down>0)&&hyp(o.x-p.x,o.z-p.z)<3.4)p.rez+=dt/2.2;else p.rez=Math.max(0,p.rez-dt*.3);

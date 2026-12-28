@@ -5,8 +5,8 @@ const World={
   cache:new Map(),
   // Deterministic scenery per chunk. ember trees also become harvestable entities.
   chunk(cx,cz){const key=cx+','+cz;let c=this.cache.get(key);if(c)return c;
-    const r=mulberry(cx*7349+cz*91813+(S?S.seed:1)),out=[],reg=clamp(Math.floor((cx+.5)*CH/REGION_LEN),0,3);
-    const rt=S&&S.routes[reg]&&cx*CH>=reg*REGION_LEN-1?ROUTES[S.routes[reg].id]:null,wd=rt&&rt.wood||1,sets=rt?rt.sets:[['pine',9,'dead',2,'rock',1.2],['shard',2.6,'rock',.7,'ship',.16],['tower',.55,'arch',.6,'dead',1.6,'rock',1],['rock',3,'bone',.2,'dead',1.6,'shard',1,'pine',1]][reg];
+    const r=mulberry(cx*7349+cz*91813+(S?S.seed:1)),out=[],reg=clamp(Math.floor((cx+.5)*CH/REGION_LEN),0,S&&S.thaw?4:3);
+    const rt=S&&S.routes[reg]&&cx*CH>=reg*REGION_LEN-1?ROUTES[S.routes[reg].id]:null,wd=rt&&rt.wood||1,sets=rt?rt.sets:[['pine',9,'dead',2,'rock',1.2],['shard',2.6,'rock',.7,'ship',.16],['tower',.55,'arch',.6,'dead',1.6,'rock',1],['rock',3,'bone',.2,'dead',1.6,'shard',1,'pine',1],['birch',5,'reed',4,'rock',.8,'dead',.5]][reg];
     for(let i=0;i<sets.length;i+=2){let n=Math.floor(sets[i+1]+r());while(n-->0){const x=(cx+r())*CH,z=(cz+r())*CH,d=Math.abs(z-pathZ(x)),big=/ship|tower|arch|bone/.test(sets[i]);if(d<(big?15:10)||x<-900)continue;out.push({k:sets[i],x,z,s:big?.9+r()*.35:.75+r()*.6,rot:r()*TAU})}}
     for(let w=wd>1?2:1;w--;)if(r()<.42*Math.min(1.4,wd)||(Math.abs(cz)<=1&&r()<.3*Math.min(1.4,wd))){const x=(cx+.2+r()*.6)*CH,z=(cz+.2+r()*.6)*CH;if(Math.abs(z-pathZ(x))>9)out.push({k:'ember',x,z,s:.9+r()*.3,rot:r()*TAU,hp:4,gone:false,shake:0})}
     if(this.cache.size>500)this.cache.delete(this.cache.keys().next().value);
@@ -14,13 +14,13 @@ const World={
     this.cache.set(key,out);return out},
   near(x,z,rad,cb){for(let i=Math.floor((x-rad)/CH);i<=Math.floor((x+rad)/CH);i++)for(let j=Math.floor((z-rad)/CH);j<=Math.floor((z+rad)/CH);j++)for(const p of this.chunk(i,j))if(!p.gone&&hyp(p.x-x,p.z-z)<rad)cb(p)},
 };
-function newRun(bearer='hunter',demo=false,bearer2=null,seed0=null,level='normal',oaths=[],daily=null,kits=[]){
+function newRun(bearer='hunter',demo=false,bearer2=null,seed0=null,level='normal',oaths=[],daily=null,kits=[],mount0){
   World.cache.clear();FX.clear();
-  oaths=Object.keys(OATHS).filter(o=>oaths.includes(o));
+  oaths=Object.keys(OATHS).filter(o=>oaths.includes(o));const mount=!daily&&Object.hasOwn(STEEDS,mount0||'')?mount0:'ember';
   // the daily journey sets keepsakes aside, so everyone starts equal
   const k=daily?{}:META.keeps,frail=oaths.includes('frail')?OATHS.frail.health:1,seed=seed0??((Math.random()*1e9)|0);rnd=mulberry(seed);
-  S=seat({seed,demo,oaths,daily,relicN:0,level:LEVELS[level]?level:'normal',harm:{p:{},b:{}},why:'',co:!!bearer2,cur:0,me:0,net:null,felled:null,ps:[mkPlayer(bearer,6,14,k,frail,kits[0])],road:demo?[]:Wayside.plan(seed),way:null,ways:[],curse:0,mode:'play',t:0,kills:0,bank:0,en:[],pr:[],es:[],items:[],hz:[],fires:[],folk:[],saved:[],lost:[],crew:{},crewT:9,routes:[],seenRoutes:[],fork:null,thrown:2,heat:0,alert:null,bb:{},pend:0,relic:0,region:0,boss:null,bossDone:0,roar:0,rw:null,spawnA:0,eventT:22,elite:75,swarmT:50,dawn:0,storm:0,stormT:95,chain:0,chainT:0,noFuel:0,dmgBy:{},land:newLand(),coach:!demo&&Coach.on,moved:0,gems:0,fed:0,dashes:0,roars:0,drumT:0,beatT:0,revive:(k.second||0)+(LEVELS[level]||LEVELS.normal).chances,endless:false,won:false,
-    b:{x:0,z:0,hp:Math.round((1300+(k.salt||0)*100)*(oaths.includes('wound')?OATHS.wound.beast:1)),fuel:88,ph:0,spd:0,yaw:Math.PI/2,roarT:0,shotT:1,mortT:2,hurtT:0,feet:[0,0,0,0]}});S.p.z=pathZ(6)+9;if(bearer2)S.ps.push(mkPlayer(bearer2,1,S.p.z+3,k,frail,kits[1]));
+  S=seat({seed,demo,oaths,daily,steed:mount,relicN:0,level:LEVELS[level]?level:'normal',harm:{p:{},b:{}},why:'',co:!!bearer2,cur:0,me:0,net:null,felled:null,ps:[mkPlayer(bearer,6,14,k,frail,kits[0])],road:demo?[]:Wayside.plan(seed),way:null,ways:[],curse:0,mode:'play',t:0,kills:0,bank:0,en:[],pr:[],es:[],items:[],hz:[],fires:[],folk:[],saved:[],lost:[],crew:{},crewT:9,routes:[],seenRoutes:[],fork:null,thrown:2,heat:0,alert:null,bb:{},pend:0,relic:0,region:0,boss:null,bossDone:0,roar:0,rw:null,spawnA:0,eventT:22,elite:75,swarmT:50,dawn:0,storm:0,stormT:95,chain:0,chainT:0,noFuel:0,dmgBy:{},land:newLand(),coach:!demo&&Coach.on,moved:0,gems:0,fed:0,dashes:0,roars:0,drumT:0,beatT:0,revive:(k.second||0)+(LEVELS[level]||LEVELS.normal).chances,endless:false,won:false,
+    b:{x:0,z:0,hp:Math.round((1300+(k.salt||0)*100)*STEEDS[mount].hp*(oaths.includes('wound')?OATHS.wound.beast:1)),fuel:88,ph:0,spd:0,yaw:Math.PI/2,roarT:0,shotT:1,mortT:2,hurtT:0,feet:[0,0,0,0]}});S.p.z=pathZ(6)+9;if(bearer2)S.ps.push(mkPlayer(bearer2,1,S.p.z+3,k,frail,kits[1]));
   S.b.max=S.b.hp;
   return S;
 }
@@ -40,7 +40,7 @@ const stat={
   area:()=>1+(S.pas.reach||0)*.1,
   spd:()=>(S.beatT>0?1.14:1)*(S.p.wade?.5:1)*8.1*BEARERS[S.bearer].spd*(1+(S.pas.swift||0)*.07),
   mag:()=>4.4*(1+(S.crew.scout||0)*.2)*(1+(S.pas.stone||0)*.35)*(S.p.tal==='seer1'?1.4:1),
-  xp:()=>(BEARERS[S.bearer].xp||1)*mod('xp')*(1+(S.crew.scout||0)*.08)*(1+(S.pas.stone||0)*.06)*(1+keepsake('charm')*.05)*(S.curse>0?2:1),
+  xp:()=>(BEARERS[S.bearer].xp||1)*steed().xp*mod('xp')*(1+(S.crew.scout||0)*.08)*(1+(S.pas.stone||0)*.06)*(1+keepsake('charm')*.05)*(S.curse>0?2:1),
   cap:()=>6+(S.pas.axe||0)*2,
   log:()=>10*(1+(S.pas.axe||0)*.08)*(1+keepsake('tinder')*.06),
   light:()=>(10+15*Math.pow(S.b.fuel/100,.8))*(1+(S.bb.deep||0)*.08)*(1-S.storm*.28)*(gifted('lamp1')?1.12:1),
@@ -80,7 +80,7 @@ function gem(x,z,v){
   if(best&&(bd<1.1||n>220)){best.v+=v;return}S.items.push({k:'gem',x:x+(rnd()-.5),z:z+(rnd()-.5),v,t:0})}
 function hurtP(d,cold=0,by){
   const p=S.p;if(p.inv>0||S.god||S.mode!=='play')return false;
-  if(p.down>0)return false;d*=mod('dmg')*rule('harm')*(1-(S.pas.hide||0)*.07)*(p.tal==='smith2'&&p.hp<p.max/2?.7:1);p.hp-=d;Fate.note('p',by,d);p.warm=Math.max(0,p.warm-cold);p.inv=.45;p.hurtT=1;Net.to(S.cur,()=>{Snd.hurt();FX.shake(.3);FX.flash('#ff3f8e',.22)});FX.burst(p.x,1.5,p.z,10,0xff3f8e,7,.35);
+  if(p.down>0)return false;d*=mod('dmg')*rule('harm')*(1-(S.pas.hide||0)*.07)*(p.tal==='smith2'&&p.hp<p.max/2?.7:1);p.hp-=d;Fate.note('p',by,d);p.warm=Math.max(0,p.warm-cold);p.inv=.45;p.hurtT=1;Net.to(S.cur,()=>{Snd.hurt();FX.shake(.3);FX.flash(Look.css,.22)});FX.burst(p.x,1.5,p.z,10,0xff3f8e,7,.35);
   if(p.hp<=0)fall('p');return true;
 }
 function hurtB(d,by){const b=S.b;if(S.god||S.mode!=='play')return;d*=mod('dmg')*rule('harm')*(1-(S.bb.thick||0)*.07);b.hp-=d;Fate.note('b',by,d);b.hurtT=1;S.heat+=d;const h=b.hp/b.max;if(S.saved.length&&(S.thrown===2&&h<.5||S.thrown===1&&h<.25)){S.thrown--;throwOff()}if(b.hp<=0)fall('b')}
@@ -107,7 +107,7 @@ function ringPos(a=rnd()*TAU,d=36+rnd()*7){
   if(S.net){const p=S.ps[randP()];let x,z;for(let i=0;i<6;i++){x=p.x+Math.cos(a)*d*1.12;z=p.z+Math.sin(a)*d*(Math.sin(a)<0?1.1:.85);if(S.ps.every(q=>q===p||q.down>0||hyp(q.x-x,q.z-z)>27))break;a+=1.05}return[x,z]}
   const f=focus();d+=Math.max(f.dx*.5,f.dz*.6);return[f.x+Math.cos(a)*d*1.12,f.z+Math.sin(a)*d*(Math.sin(a)<0?1.1:.85)]}
 function director(dt){
-  const m=mins(),boss=S.boss,ease=(S.coach?clamp(.45+S.t/200,.45,1):1)*(S.co?1.8:1),target=Math.min(300,(16+m*25)*ease*mod('spawn')*(S.curse>0?1.6:1)*(boss?.4:1));
+  const m=mins(),boss=S.boss,ease=(S.coach?clamp(.45+S.t/200,.45,1):1)*(S.co?1.8:1)*(S.thaw?clamp(.3+(S.t-S.wonT)/300,.3,.7):1),target=Math.min(300,(16+m*25)*ease*mod('spawn')*(S.curse>0?1.6:1)*(boss?.4:1));
   S.spawnA+=dt*(2+m*1.75)*ease*mod('spawn')*(S.curse>0?1.6:1)*(boss?.4:1)*(S.en.length<target*.4?2:1);
   while(S.spawnA>=1){const k=pick(),n=k===F.wolf?4:k===F.shade?3:1;S.spawnA-=n*(k===F.brute?2.2:1);if(S.en.length>=target)continue;const[x,z]=ringPos();for(let i=0;i<n;i++)foe(k,x+(rnd()-.5)*4,z+(rnd()-.5)*4)}
   if(boss||S.fork)return;
@@ -117,9 +117,9 @@ function director(dt){
     else if(kind===1){UI.say('Wolves on the wind');const a=rnd()*TAU;for(let i=0;i<n*.8;i++){const[x,z]=ringPos(a+(rnd()-.5)*.7);foe(F.wolf,x,z)}}
     else{UI.say('Gnawers are after the beast');for(let i=0;i<n*.6;i++){const s=rnd()<.5?1:-1;foe(F.gnawer,S.b.x+(rnd()-.5)*20,S.b.z+s*(34+rnd()*6))}}Snd.warn()}
   // stranded people wait ahead of the beast, off the road
-  S.eventT-=dt;const left=S.region*REGION_LEN+REGION_LEN-S.b.x;if(S.eventT<0&&(S.endless||left>45)&&S.saved.length<24){S.eventT=(33+rnd()*8)*mod('folkT');const x=S.b.x+26+rnd()*14,z=pathZ(x)+(rnd()<.5?1:-1)*(17+rnd()*9),used=new Set([...S.saved,...S.folk].map(f=>f.name).concat(S.lost)),free=FOLK.filter(n=>!used.has(n));
-    if(free.length){const name=free[rnd()*free.length|0],role=nextTrade();S.folk.push({x,z,name,role,st:0,t:0,ph:rnd()*9});UI.say(name+' the '+TRADES[role].name+' is stranded nearby');for(let i=0;i<4+m;i++){const a=rnd()*TAU;foe(F.shade,x+Math.cos(a)*9,z+Math.sin(a)*9)}}}
-  S.stormT-=dt;if(S.stormT<0){if(S.gale){S.gale=false;S.stormT=(75+rnd()*25)*mod('stormT')}else{S.gale=true;S.stormT=17;UI.say('Whiteout. Stay close to the fire');Snd.gale(.2)}}
+  S.eventT-=dt;const left=S.region*REGION_LEN+REGION_LEN-S.b.x;if(S.eventT<0&&(S.endless||left>45)&&S.saved.length<(steed().folk<1?34:24)){S.eventT=(33+rnd()*8)*mod('folkT')*steed().folk;const x=S.b.x+26+rnd()*14,z=pathZ(x)+(rnd()<.5?1:-1)*(17+rnd()*9),used=new Set([...S.saved,...S.folk].map(f=>f.name).concat(S.lost)),free=FOLK.filter(n=>!used.has(n));
+    if(free.length){const name=free[rnd()*free.length|0],trade=nextTrade(),{name:who,role}=Tales.cast({name,role:trade});S.folk.push({x,z,name:who,role,st:0,t:0,ph:rnd()*9});UI.say(who+' the '+TRADES[role].name+(S.tale&&S.tale.id===who&&S.tale.at?' is stranded nearby. You have met before':' is stranded nearby'));for(let i=0;i<4+m;i++){const a=rnd()*TAU;foe(F.shade,x+Math.cos(a)*9,z+Math.sin(a)*9)}}}
+  S.stormT-=dt;if(S.stormT<0){if(S.gale){S.gale=false;S.stormT=S.region===4?1e9:(75+rnd()*25)*mod('stormT')}else{S.gale=true;S.stormT=17;UI.say('Whiteout. Stay close to the fire');Snd.gale(.2)}}
 }
 // Trades you are short of turn up more often, so every crew can fill out
 function nextTrade(){const o=Object.keys(TRADES).map(k=>[k,1/(1+(S.crew[k]||0)*1.5+S.folk.filter(f=>f.role===k).length*3)]);let s=0;for(const q of o)s+=q[1];let r=rnd()*s;for(const q of o)if((r-=q[1])<=0)return q[0];return'archer'}
@@ -204,17 +204,17 @@ function shots(dt){
   }
 }
 // ---- the beast ----
-function footPos(i){const b=S.b,l=[[2.4,3.9],[-2.4,3.9],[2.4,-4.4],[-2.4,-4.4]][i],s=Math.sin(b.yaw),c=Math.cos(b.yaw);return[b.x+l[0]*c+l[1]*s,b.z-l[0]*s+l[1]*c]}
+function footPos(i){const b=S.b,f=steed().feet,l=[i%2?-f[0]:f[0],i<2?f[1]:f[2]],s=Math.sin(b.yaw),c=Math.cos(b.yaw);return[b.x+l[0]*c+l[1]*s,b.z-l[0]*s+l[1]*c]}
 function beast(dt){
   const b=S.b,p=S.p,goal=S.endless?1e9:(S.region+1)*REGION_LEN;
-  let want=S.boss||S.fork||S.school||S.won&&!S.endless?0:2.45*mod('speed')*(b.fuel>22?1:b.fuel>0?.55:0);if(S.demo)want=2.2;
+  let want=S.boss||S.fork||S.school||!live()?0:(S.region===4&&S.land.pools.some(q=>q.open>1&&hyp(q.x-b.x,q.z-b.z)<q.open+1.5)?.55:1)*2.45*mod('speed')*steed().spd*(b.fuel>22?1:b.fuel>0?.55:0);if(S.demo)want=2.2;
   b.spd=lerp(b.spd,want,Math.min(1,dt*1.5));b.x+=b.spd*dt;b.z=pathZ(b.x);
   const yaw=Math.atan2(1,(pathZ(b.x+3)-pathZ(b.x-3))/6);b.yaw+=(yaw-b.yaw)*Math.min(1,dt);
-  const op=b.ph;b.ph+=dt*b.spd*.62;
+  const op=b.ph;b.ph+=dt*b.spd*steed().stride;
   for(let i=0;i<4;i++){const off=[0,.5,.75,.25][i];const a=Math.floor(op/TAU*1+off),c=Math.floor(b.ph/TAU+off);if(a!==c){const[x,z]=footPos(i);FX.thud(x,z);
-      if(!S.demo){near(x,z,2.3,e=>{if(!e.part)hurt(e,45+mins()*28,0,0,'beast',true)});const l=S.bb.tread||0;if(l){const r=5+l*1.3;near(x,z,r,(e,d)=>hurt(e,18+l*16+mins()*5,(e.x-x)/(d||1)*14,(e.z-z)/(d||1)*14,'beast',true));FX.ring(x,z,r*1.1,.5,0xffa050,.14)}}}}
+      if(!S.demo){near(x,z,2.3,e=>{if(!e.part)hurt(e,(45+mins()*28)*steed().tread,0,0,'beast',true)});const l=S.bb.tread||0;if(l){const r=5+l*1.3;near(x,z,r,(e,d)=>hurt(e,18+l*16+mins()*5,(e.x-x)/(d||1)*14,(e.z-z)/(d||1)*14,'beast',true));FX.ring(x,z,r*1.1,.5,0xffa050,.14)}}}}
   if(S.demo)return;
-  if((!S.won||S.endless)&&!S.school){b.fuel=Math.max(0,b.fuel-dt*(1.02+Math.min(.5,mins()*.04))*(1-(S.bb.deep||0)*.14)*(S.gale?1.35:1)*(S.boss?.75:1)*(S.fork?.3:1)*mod('burn')*rule('burn')*(sworn('hunger')?OATHS.hunger.burn:1))}
+  if(live()&&!S.school){b.fuel=Math.max(0,b.fuel-dt*(1.02+Math.min(.5,mins()*.04))*(1-(S.bb.deep||0)*.14)*(S.gale?1.35:1)*(S.boss?.75:1)*(S.fork?.3:1)*mod('burn')*steed().burn*rule('burn')*(sworn('hunger')?OATHS.hunger.burn:1))}
   if(b.fuel<=0){S.noFuel+=dt;if(S.noFuel>1){S.noFuel=0;hurtB(9,'fuel')}}
   if(b.fuel<25&&!S.lowSaid){S.lowSaid=true;UI.say('The hearth is dying. Bring emberwood');Snd.warn()}if(b.fuel>40)S.lowSaid=false;
   b.hurtT=Math.max(0,b.hurtT-dt*3);b.roarT=Math.max(0,b.roarT-dt);
@@ -225,7 +225,7 @@ function beast(dt){
   const mo=S.bb.mortar||0;if(mo){b.mortT-=dt;if(b.mortT<=0){b.mortT=4.2-mo*.5;for(let i=0;i<Math.ceil(mo/2);i++){const c=[];near(b.x,b.z,27,e=>{c.push(e);return c.length<30});if(!c.length)break;const e=c[rnd()*c.length|0],T=1.15;S.pr.push({arc:true,x:b.x,z:b.z,y:16,vx:(e.x-b.x)/T,vz:(e.z-b.z)/T,vy:(-15+15*T*T)/T,dmg:32+mo*16+mins()*9,blast:(3.2+mo*.35)*stat.area(),t:0,life:4,src:'beast'})}Snd.boom(.4)}}
   const tw=S.bb.tower||0;if(tw&&(b.towT=(b.towT||0)-dt)<=0){let e=null;near(b.x,b.z,34,o=>{if(!e||(o.part?1e9:o.hp)>(e.part?1e9:e.hp))e=o});b.towT=e?3.1-tw*.4:.3;if(e){bolt(b.x,b.z,Math.atan2(e.x-b.x,e.z-b.z),42,{dmg:42+tw*30+mins()*13,pierce:1+tw},'beast',14,{home:e,drop:30,big:true});Snd.lance()}}
   const dr=S.bb.drum||0;S.beatT-=dt;if(dr&&(S.drumT-=dt)<=0){S.drumT=6.4-dr*.7;const R1=13+dr*2.5;Snd.drum();FX.ring(b.x,b.z,R1*1.1,.6,0xffd890,.07,.8);near(b.x,b.z,R1,e=>{if(!e.part)e.slow=S.t+2+dr*.3});if(S.ps.some(p=>hyp(p.x-b.x,p.z-b.z)<R1+6))S.beatT=2.4}
-  if(!S.boss&&!S.fork&&!S.won&&b.x>=goal&&!S.endless)startBoss();if(S.endless&&!S.boss&&b.x>=S.nextBoss){S.nextBoss=b.x+190;startBoss(['stag','wyrm','king','night'][S.endN++%4],2.2+S.endN*1.1)}
+  if(!S.boss&&!S.fork&&live()&&b.x>=goal&&!S.endless)startBoss();if(S.endless&&!S.boss&&b.x>=S.nextBoss){S.nextBoss=b.x+190;startBoss(['stag','wyrm','king','night'][S.endN++%4],2.2+S.endN*1.1)}
 }
 function doRoar(free){
   if(!free&&(S.roar<100||S.mode!=='play'||sworn('hush')))return;if(!free){S.roar=0;S.roars++}S.b.roarT=2;S.rw={x:S.b.x,z:S.b.z,r:0,hit:new Set()};Snd.roar();FX.shake(.9);FX.hit(.06);FX.flash('#ffd9a0',.35);S.b.fuel=Math.min(100,S.b.fuel+6);
@@ -253,8 +253,8 @@ function walk(dt,inp){
 function tend(dt){
   const p=S.p,b=S.b,bd=hyp(p.x-b.x,p.z-b.z);
   // warmth
-  const lit=bd<stat.light()||Wayside.warm(p);p.cold=!lit;
-  if(lit)p.warm=Math.min(100,p.warm+dt*28);else p.warm=Math.max(0,p.warm-dt*6.2*rule('cold')*(S.coach?.6:1)*(BEARERS[p.bearer].cold||1)*(1-(S.pas.blood||0)*.18*.9)*(1-Math.min(.4,p.logs*.05))*(S.gale?1.6:1));
+  const lit=bd<stat.light()||Wayside.warm(p);const mild=S.region===4&&!S.gale;p.cold=!lit&&!mild;
+  if(lit)p.warm=Math.min(100,p.warm+dt*28);else if(!mild)p.warm=Math.max(0,p.warm-dt*6.2*rule('cold')*(S.coach?.6:1)*(BEARERS[p.bearer].cold||1)*(1-(S.pas.blood||0)*.18*.9)*(1-Math.min(.4,p.logs*.05))*(S.gale?1.6:1));
   if(p.warm<=0&&!S.god&&S.mode==='play'){const d=dt*7*rule('harm');p.hp-=d;Fate.note('p','cold',d);p.hurtT=Math.max(p.hurtT,.3);if(p.hp<=0)fall('c')}
   if(lit&&S.crew.healer)p.hp=Math.min(p.max,p.hp+dt*.8*Math.sqrt(S.crew.healer));
   if(lit&&S.pas.blood)p.hp=Math.min(p.max,p.hp+dt*S.pas.blood*.45);
@@ -297,11 +297,11 @@ function takeRoad(i){
 const sweep=a=>{let j=0;for(let i=0;i<a.length;i++)if(!a[i].dead)a[j++]=a[i];a.length=j};
 function step(dt,inp,inp2){
   if(S.mode==='dead'){S.deadT+=dt;moveFoes(dt*.3);return}
-  if(S.mode!=='play')return;
+  if(S.mode!=='play')return;if(S.tale)Tales.tick();
   S.t+=dt;if(sworn('hush'))S.roar=0;hashAll();
   if(S.demo){beast(dt);return}
   S.storm=lerp(S.storm,S.gale?1:0,Math.min(1,dt*.8));
-  eachP((p,i)=>player(dt,i?inp2:inp));helpUp(dt);if((!S.won||S.endless)&&!S.school)director(dt);moveFoes(dt);if(S.boss){S.cur=bossMark(dt);bossStep(dt);S.cur=0}hashAll();land(dt);wayside(dt);eachP(()=>weapons(dt));shots(dt);beast(dt);roarWave(dt);people(dt);alarm(dt);if(S.fork)S.fork.t-=dt;
+  eachP((p,i)=>player(dt,i?inp2:inp));helpUp(dt);if(live()&&!S.school)director(dt);moveFoes(dt);if(S.boss){S.cur=bossMark(dt);bossStep(dt);S.cur=0}hashAll();land(dt);wayside(dt);eachP(()=>weapons(dt));shots(dt);beast(dt);roarWave(dt);people(dt);alarm(dt);if(S.fork)S.fork.t-=dt;
   sweep(S.en);sweep(S.pr);sweep(S.es);sweep(S.items);sweep(S.hz);sweep(S.fires);sweep(S.folk);
 }
 // ---- drafting ----

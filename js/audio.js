@@ -38,6 +38,9 @@ const Snd=(()=>{
     // the Last Mountain: horns in fifths, in C minor
     {bpm:92,sc:[60,62,63,65,67,68,70],ch:[[36,43,51],[44,51,56],[39,46,55],[46,53,58]],wave:'sawtooth',g:.026,cut:520,fifth:1,hits:[[0,64,.6,.12],[3,64,.34,.3],[6,64,.4,.12],[8,88,.4,.3],[12,64,.45,.2],[14,110,.3,.45]],bass:[0,2,4,6,8,10,12,14],
       lead:[[[0,0,6],[6,4,6],[12,5,4]],[[0,4,8],[8,2,6]],[[0,2,4],[4,3],[6,4,6],[12,7,4]],[[0,6,10]]]},
+    // the Thawing Shore: the walking tune again, higher and in the major
+    {bpm:96,sc:[67,69,71,72,74,76,78],ch:[[43,50,59],[48,55,64],[40,47,55],[50,57,62]],wave:'triangle',g:.062,cut:760,shine:1,hits:[[0,78,.45,.18],[6,100,.3,.25],[8,78,.4,.18],[4,180,.12,.35],[12,180,.14,.35],[14,120,.18,.5]],bass:[0,3,6,8,11,14],
+      lead:[[[0,0,4],[4,2],[6,4,4],[12,5]],[[0,7,4],[6,5],[8,4,6]],[[0,2,4],[4,4],[6,5,4],[12,4]],[[0,4,4],[6,2],[8,1,6]]]},
   ];
   const FOES_=(()=>{const all=[0,2,4,6,8,10,12,14];return{
     // the Pale Stag gallops
@@ -52,6 +55,9 @@ const Snd=(()=>{
     // the Night itself climbs without ever arriving
     night:{bpm:130,sc:[60,61,63,64,66,67,69],ch:[[36,43,48],[37,44,49],[39,46,51],[42,49,54]],wave:'sawtooth',g:.024,cut:1000,fifth:1,hits:[[0,58,.65],[2,58,.25],[6,58,.45],[8,58,.6],[11,58,.3],[14,58,.45],[4,150,.28],[12,150,.28]],bass:all,
       lead:[[[0,0],[2,1],[4,2],[6,3],[8,4],[10,5],[12,6,4]],[[0,1],[2,2],[4,3],[6,4],[8,5],[10,6],[12,7,4]],[[0,9,6],[6,7,4],[10,8,6]],[[0,10,8],[8,6,4],[12,3,4]]]},
+    // Old Winter: a slow, heavy dance that keeps slipping into the major
+    thaw:{bpm:112,sc:[62,64,65,67,69,71,72],ch:[[38,45,50],[41,48,53],[43,50,55],[45,52,57]],wave:'sawtooth',g:.024,cut:820,fifth:1,hits:[[0,54,.7],[3,54,.35],[6,54,.5],[8,96,.45],[12,54,.6],[14,140,.3]],bass:[0,3,6,8,11,14],
+      lead:[[[0,4,6],[6,2,4],[10,0,4]],[[0,5,6],[6,4,4],[10,2,4]],[[0,7,6],[6,5,4],[10,4,4]],[[0,8,8],[8,4,6]]]},
   }})();
   let land=0,foe='',cur=LANDS[0];
   function pad(ch,t,dur,g,cut=380){for(const f of ch)for(const det of[-5,6]){const o=ac.createOscillator(),a=ac.createGain(),l=ac.createBiquadFilter();o.type='sawtooth';o.frequency.value=f;o.detune.value=det;l.type='lowpass';l.frequency.value=cut+(foe?1:intensity)*700;

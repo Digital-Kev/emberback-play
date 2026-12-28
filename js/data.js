@@ -6,13 +6,25 @@ const REGIONS=[
   {name:'The Sleeping Sea', ground:0x8fc9c4, fog:0x69a9a8, top:0x17505c, hemi:0xb4ebe0, moon:0xe6fff4, boss:'wyrm'},
   {name:'The Drowned City', ground:0xa8a5b8, fog:0x8a7488, top:0x3a3550, hemi:0xe0bccb, moon:0xffe0dc, boss:'king'},
   {name:'The Last Mountain',ground:0x8ea3b8, fog:0x3f5a76, top:0x0f2238, hemi:0x9fbfe0, moon:0xdcecff, boss:'night'},
+  // past the dawn. Opened by reaching the dawn on Hard, and entered from the end of a journey
+  {name:'The Thawing Shore', ground:0x74944f, fog:0xb9d3cf, top:0x5f9fc4, hemi:0xeaf4dc, moon:0xffeec2, boss:'thaw'},
 ];
 const BOSSES={
   stag:{name:'The Pale Stag',sub:'It has not slept since the sun went out',hp:2600,r:2.4},
   wyrm:{name:'Mother Under Ice',sub:'The sea froze. She did not',hp:6200,r:2.2},
   king:{name:'The Bell King',sub:'He still calls the drowned to prayer',hp:15500,r:2.6},
   night:{name:'The Long Night',sub:'It only wants the fire to rest',hp:42000,r:4},
+  thaw:{name:'Old Winter',sub:'The last of the cold, and it does not want to go',hp:60000,r:3},
 };
+// On Hard each great foe has a second shape: another name, another look and one more attack.
+const ALTS={
+  stag:{name:'The Pale Herd',sub:'One stag. Three shadows',tint:[.62,.5,1.05]},
+  wyrm:{name:'Mother of the Breaking Sea',sub:'She has come up through the road',tint:[2.1,1.02,.72]},
+  king:{name:'The Drowned Choir',sub:'Every bell in the city answers him',tint:[.62,1.5,1.12]},
+  night:{name:'The Eclipse',sub:'It has learned what your fire looks like',tint:[1.05,.42,.36]},
+  thaw:{name:'Old Winter, Waking',sub:'It remembers the whole of the dark',tint:[.72,.62,1.25]},
+};
+const bossOf=(id,l=S&&S.level)=>l==='hard'&&ALTS[id]?{...BOSSES[id],...ALTS[id]}:BOSSES[id];
 // How hard the journey is. Normal is the measure, so every number there is 1.
 // harm: blows and freezing. cold: how fast warmth falls. burn: fuel used. tough: health of foes. chances: extra second winds. pay: cinders. rank: which finished journey counts as better
 const LEVELS={
@@ -81,6 +93,14 @@ const BEASTS={
   tower:{name:'Watchtower',desc:'A ballista picks off the strongest foe in sight'},
   drum:{name:'War Drum',desc:'Each beat slows foes and quickens your step near the beast'},
 };
+// The beasts that can carry the hearth. The first is the measure, so every number there is 1. All keep the deck at one height, so gear, fire and riders fit each of them.
+// folk: how often people are found. xp: learning. stride: steps for each metre. feet: where they fall. helm, side: size of worn plates
+const STEEDS={
+  ember:{name:'the Woolly Beast',short:'Woolly Beast',desc:'Steady and strong. The measure of every road.',hp:1,spd:1,burn:1,folk:1,xp:1,tread:1,stride:.62,feet:[2.4,3.9,-4.4],head:[0,1.9,7],helm:1,side:1,leg:1,drumX:0},
+  elk:{name:'the Long Elk',short:'Long Elk',desc:'Walks a quarter faster and you learn 20% more, but it has 35% less health.',hp:.65,spd:1.25,burn:1.08,folk:.9,xp:1.2,tread:.8,stride:.5,feet:[1.7,4.3,-4.6],head:[0,5.6,8.8],helm:.62,side:.78,leg:.72,drumX:-.5,need:{k:'boss',n:2,goal:'Defeat Mother Under Ice, the second great foe.'}},
+  tortoise:{name:'the Old Tortoise',short:'Old Tortoise',desc:'60% more health, heavier steps, and room for far more people. It walks a fifth slower.',hp:1.6,spd:.8,burn:.9,folk:.6,xp:.92,tread:1.6,stride:.8,feet:[4.7,5,-5.2],head:[0,-1.6,9.6],helm:.8,side:1.36,leg:1.3,drumX:.9,need:{k:'folk',n:10,goal:'Have 10 rescued people aboard in one journey.'}},
+};
+const steed=()=>STEEDS[S&&S.steed]||STEEDS.ember;
 const MAXW=6,MAXP=5,MAXB=4,SLOTW=5,SLOTP=6,SLOTB=4;
 const BEARERS={
   hunter:{name:'The Hunter',weapon:'brand',alt:'trail',desc:'Quick on the snow. Starts with Firebrand.',hp:100,spd:1.1,col:0xe2553a},
@@ -155,6 +175,7 @@ const TALK={
   land1:['There is a sea under us. Walk softly.','I fished here once, before.','Hear that? The ice is talking.'],
   land2:['I was born on that street.','Do not answer the bells.','All those windows, and not one light.'],
   land3:['The top. I never thought I would see it.','Keep your voices down. The snow listens.','I can almost smell the morning.'],
+  land4:['Is that grass? I think that is grass.','Mind the mud. I lost a boot already.','My feet are wet and I do not even mind.','Listen. Birds.'],
   felled:['Did you see that?','I am telling my children about this.','It is down! It is really down!'],
   lost:['We should have waited for %.','I am still keeping a seat for %.','Say the name with me. %.'],
   alarm:['They are climbing her legs!','Get them off her!','Help! Down here!'],
@@ -186,4 +207,4 @@ const pathZ=x=>{let z=Math.sin(x*.012)*14+Math.sin(x*.031)*5;const r=S&&S.routes
 const mulberry=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const Store={get(k,d){try{return JSON.parse(localStorage.getItem('emberback.'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('emberback.'+k,JSON.stringify(v))}catch{}}};
 const OPT=Object.assign({music:.6,sfx:.8,shake:!matchMedia('(prefers-reduced-motion:reduce)').matches,quality:1,scenes:true,buzz:true},Store.get('opt',{}));
-const META=Object.assign({cinders:0,keeps:{},best:null,wins:0,deeds:{},mastery:{},kits:{}},Store.get('meta',{}));
+const META=Object.assign({cinders:0,keeps:{},best:null,wins:0,deeds:{},mastery:{},kits:{},tales:{}},Store.get('meta',{}));

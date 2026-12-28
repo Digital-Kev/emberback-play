@@ -1,7 +1,7 @@
 // Online co-op for two computers. The host (player 1) runs the whole journey. The guest (player 2) draws what the
 // host sends, but walks their own character at once so movement never waits for the network.
 // Nothing the other side sends is trusted: strings lose their markup, numbers must be finite, and names and keys are checked against data.js.
-const NETV=5,SITE='https://digital-kev.github.io/emberback-play/';
+const NETV=6,SITE='https://digital-kev.github.io/emberback-play/';
 const PEERJS={src:'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js',sri:'sha384-x0YgkOr/3UOZP2CRDxGW9e0Q+2Qjyr3uJrm4xU32Y7ZCNAo7Cc7bjhrZMi/dwczu'};
 const Net=(()=>{
   const ABC='BCDFGHJKLMNPQRSTVWXZ',PRE='emberback-play-',has=(o,k)=>Object.prototype.hasOwnProperty.call(o,k),num=(v,d=0)=>typeof v==='number'&&isFinite(v)?v:d,r1=v=>Math.round(v*10)/10,r2=v=>Math.round(v*100)/100,r3=v=>Math.round(v*1000)/1000;
@@ -132,6 +132,7 @@ const Net=(()=>{
       case'boss':if(has(BOSSES,m.id)){settle();S.mode='play';UI.play();S.b.x=num(m.x);S.b.z=pathZ(S.b.x);S.en=[];startBoss(m.id)}break;
       case'win':settle();applySum(m.sum);S.boss=null;S.en=[];S.es=[];S.pr=[];S.hz=[];S.won=true;S.mode='win';UI.hide();UI.victory(m.s?size(m.s):0);break;
       case'over':if(S.mode!=='over'){settle();applySum(m.sum);UI.results(!!m.won,!!m.quit)}break;
+      case'thaw':settle();enterThaw();UI.play();UI.region(4);FX.flash('#fff6dc',.9);break;
       case'endless':settle();S.endless=true;S.wonK=S.kills;S.dawn=0;S.boss=null;S.mode='play';UI.play();UI.card('Endless night','It was only the first morning',4);break;
     }
   }
@@ -146,22 +147,22 @@ const Net=(()=>{
     S.ps.forEach((q,i)=>{const w={};for(const[k,l,e]of keep(m.w&&m.w[i],a=>Array.isArray(a)&&has(WEAPONS,a[0])))w[k]=Object.assign(q.w[k]||{cd:1},{l:clamp(num(l)|0,1,MAXW),evo:!!e});q.w=w;q.pas=levels(m.pas&&m.pas[i],PASSIVES,MAXP)});
     S.bb=levels(m.bb,BEASTS,MAXB);S.saved=keep(m.sv,a=>Array.isArray(a)&&FOLK.includes(a[0])&&has(TRADES,a[1])).map(a=>({name:a[0],role:a[1]}));S.lost=keep(m.lost,n=>FOLK.includes(n));recrew();for(const k of['gems','fed','roars','helped'])S[k]=num(m[k]);
   }
-  const sum=()=>({t:S.t,kills:S.kills,bossDone:S.bossDone,bonus:S.bonus||0,wonK:S.wonK||0,ways:S.ways,won:!!S.won,endless:!!S.endless,by:S.deadBy||'',why:S.why,lvl:S.ps[0].lvl,x:S.b.x,dmg:Object.fromEntries(Object.entries(S.dmgBy).map(([k,v])=>[k,Math.round(v)])),meta:meta()});
-  function applySum(m){if(!m)return;for(const k of['t','kills','bossDone','bonus','wonK'])S[k]=num(m[k]);S.ways=keep(m.ways,k=>has(EVENTS,k));S.won=!!m.won;S.endless=!!m.endless;S.deadBy=['p','c','b'].includes(m.by)?m.by:'b';S.why=Fate.tell(m.why)?m.why:'';S.ps[0].lvl=num(m.lvl,1);S.b.x=num(m.x);S.dmgBy=Object.fromEntries(Object.entries(m.dmg||{}).map(([k,v])=>[k,num(v)]));m.meta&&applyMeta(m.meta)}
+  const sum=()=>({t:S.t,kills:S.kills,bossDone:S.bossDone,bonus:S.bonus||0,wonK:S.wonK||0,ways:S.ways,won:!!S.won,endless:!!S.endless,thaw:!!S.thaw,thawed:!!S.thawed,by:S.deadBy||'',why:S.why,lvl:S.ps[0].lvl,x:S.b.x,dmg:Object.fromEntries(Object.entries(S.dmgBy).map(([k,v])=>[k,Math.round(v)])),meta:meta()});
+  function applySum(m){if(!m)return;for(const k of['t','kills','bossDone','bonus','wonK'])S[k]=num(m[k]);S.ways=keep(m.ways,k=>has(EVENTS,k));S.won=!!m.won;S.endless=!!m.endless;S.thaw=!!m.thaw;S.thawed=!!m.thawed;S.deadBy=['p','c','b'].includes(m.by)?m.by:'b';S.why=Fate.tell(m.why)?m.why:'';S.ps[0].lvl=num(m.lvl,1);S.b.x=num(m.x);S.dmgBy=Object.fromEntries(Object.entries(m.dmg||{}).map(([k,v])=>[k,num(v)]));m.meta&&applyMeta(m.meta)}
   // tells the guest everything needed to draw this journey, at the start or when they come back
   function launch(back){clk+=.001;snd.clear();ev=[];shake=0;const p=S.ps[1];p.far=true;p.sq=0;p.dn=undefined;p.nt=null;
-    send({k:'start',g:++game,c:clk,back:!!back,sc:scenes,open:back||S.region||!scenes?0:Cine.first()?2:1,seed:S.seed,b:S.ps.map(q=>q.bearer),tal:S.ps.map(q=>q.tal),gold:S.ps.map(q=>q.gold?1:0),x:S.b.x,region:S.region,routes:S.routes.map(r=>r||0),seen:S.seenRoutes,endless:!!S.endless,won:!!S.won,level:S.level,oaths:S.oaths,coach:!!S.coach,boss:S.boss?S.boss.id:0,trees:[...S.felled],at:S.ps.map(q=>[r2(q.x),r2(q.z)]),wp:p.wp||0,meta:meta()});metaS=JSON.stringify(meta())}
+    send({k:'start',g:++game,c:clk,back:!!back,sc:scenes,open:back||S.region||!scenes?0:Cine.first()?2:1,seed:S.seed,b:S.ps.map(q=>q.bearer),tal:S.ps.map(q=>q.tal),gold:S.ps.map(q=>q.gold?1:0),x:S.b.x,region:S.region,routes:S.routes.map(r=>r||0),seen:S.seenRoutes,endless:!!S.endless,thaw:!!S.thaw,won:!!S.won,level:S.level,steed:S.steed,oaths:S.oaths,coach:!!S.coach,boss:S.boss?S.boss.id:0,trees:[...S.felled],at:S.ps.map(q=>[r2(q.x),r2(q.z)]),wp:p.wp||0,meta:meta()});metaS=JSON.stringify(meta())}
   function begin(m){
-    const b=keep(m.b,k=>has(BEARERS,k));if(b.length<2)return;clearTimeout(retryT);tries=0;Snd.init();R.cine=null;UI.clear();newRun(b[0],false,b[1],num(m.seed)|0,has(LEVELS,m.level)?m.level:'normal',keep(m.oaths,k=>has(OATHS,k)));
-    S.net='guest';S.me=S.cur=1;scenes=!!m.sc;game=num(m.g);S.region=clamp(num(m.region)|0,0,3);S.routes=(Array.isArray(m.routes)?m.routes:[]).slice(0,4).map(r=>r&&has(ROUTES,r.id)?{id:r.id,side:r.side>0?1:-1}:undefined);S.seenRoutes=keep(m.seen,k=>has(ROUTES,k));S.endless=!!m.endless;S.won=!!m.won;S.coach=Coach.on&&!!m.coach;
+    const b=keep(m.b,k=>has(BEARERS,k));if(b.length<2)return;clearTimeout(retryT);tries=0;Snd.init();R.cine=null;UI.clear();newRun(b[0],false,b[1],num(m.seed)|0,has(LEVELS,m.level)?m.level:'normal',keep(m.oaths,k=>has(OATHS,k)),null,[],has(STEEDS,m.steed)?m.steed:'ember');
+    S.net='guest';S.me=S.cur=1;scenes=!!m.sc;game=num(m.g);S.thaw=!!m.thaw;S.region=clamp(num(m.region)|0,0,S.thaw?4:3);S.routes=(Array.isArray(m.routes)?m.routes:[]).slice(0,4).map(r=>r&&has(ROUTES,r.id)?{id:r.id,side:r.side>0?1:-1}:undefined);S.seenRoutes=keep(m.seen,k=>has(ROUTES,k));S.endless=!!m.endless;S.won=!!m.won;S.coach=Coach.on&&!!m.coach;
     S.felled=new Set(keep(m.trees,t=>typeof t==='string'));World.cache.clear();S.b.x=num(m.x);S.b.z=pathZ(S.b.x);S.ps.forEach((q,i)=>{const a=m.at&&m.at[i]||[];q.x=num(a[0]);q.z=num(a[1])});S.ps.forEach((q,i)=>{const t=m.tal&&m.tal[i];q.tal=has(TALENTS,t)?t:'';q.gold=!!(m.gold&&m.gold[i])});S.ps[1].wp=num(m.wp);applyMeta(m.meta||{});
     snaps=[];foes.clear();things.clear();minC=num(m.c);est=minC;lastSnap=now();mode0='';seq=0;S.mode='play';
     if(m.boss&&has(BOSSES,m.boss)){quiet=true;try{startBoss(m.boss)}finally{quiet=false}}
     R.reset();UI.play();keys.clear();if(m.back||S.region)UI.region(S.region);else Game.open('You are player 2. Stay in the light, and keep the fire fed',m.open===2?2:m.open===1?1:0);
   }
   // host: start together, either fresh or from a saved two-player journey
-  function start(cont,level,oaths){
-    if(role!=='host'||!open||!mate)return;Snd.init();R.cine=null;UI.clear();if(!cont||!Run.load())newRun(mine,false,mate,null,level,oaths,null,[Mastery.kit(mine),mateKit]);
+  function start(cont,level,oaths,mount){
+    if(role!=='host'||!open||!mate)return;Snd.init();R.cine=null;UI.clear();if(!cont||!Run.load())newRun(mine,false,mate,null,level,oaths,null,[Mastery.kit(mine),mateKit],mount),Tales.begin();
     S.net='host';S.me=0;S.felled=new Set();lost=null;away=false;launch(false);R.reset();UI.play();keys.clear();if(S.region)UI.region(S.region);else Game.open('You are player 1. Stay in the light, and keep the fire fed');
   }
   const sign=(m,who)=>send({k:'mode',m,who,meta:meta()});
@@ -280,7 +281,7 @@ const Net=(()=>{
     tell(f,d){UI.say(f(S.me),d)},
     tellBoth(f,d){if(S.net!=='host')return UI.say(f(0),d);deep++;try{UI.say(f(0),d)}finally{deep--}send({k:'say',a:[f(1),d]})},
     roar(){if(S.net==='guest')send({k:'roar'});else wantRoar=true},
-    road(i){send({k:'road',i})},took(i,s){send({k:'road',i,s,c:clk})},fork(o){send({k:'fork',opts:o,meta:meta()})},endless(){send({k:'endless',c:clk})},over(won,quit){send({k:'over',won,quit,sum:sum()})},
+    road(i){send({k:'road',i})},took(i,s){send({k:'road',i,s,c:clk})},fork(o){send({k:'fork',opts:o,meta:meta()})},endless(){send({k:'endless',c:clk})},thaw(){send({k:'thaw',c:clk})},over(won,quit){send({k:'over',won,quit,sum:sum()})},
     // may this side pause or resume right now? The guest always asks the host.
     askPause(on,who){if(S.net==='guest'){send({k:'pause',on});return false}if(!on&&S.mode==='pause'){if(lost)return false;if(document.hidden){send({k:'note',t:'Player 1 has the game in the background. It will carry on when they return.'});return false}if(away){UI.note('Player 2 has the game in the background. It will carry on when they return.');return false}}return true},
     skip(id){send({k:'skip',id})},fell(s){send({k:'down',s,c:clk})},

@@ -72,13 +72,13 @@ const Cine=(()=>{
         shots:[...cut?[{at:0,cam(k,e,l){e.set(x+6-k*1.6,4-k*.8,z+7-k*2);l.set(x,-.5,z)}}]:[],{at:cut,cam(k,e,l){const[u,v]=by(25+k*4,17);e.set(u,6+k*5,v);l.set(b.x,9.5-k*2,b.z)}}]})},
     // the sun comes up. The people step down one at a time, and the road is remembered
     dawn(s=A.want('dawn')){
-      const b=S.b,x0=b.x,ph=b.ph,n=S.saved.length,full=s>1,go=full?7.4:s?5.2:11,per=n?full?clamp(9/n,.32,1.15):Math.min(.35,2.4/n):0,step=s?n*per+(n?1.8:0):0,sum=full?5.6:0,x1=x0+go*1.4,Z=pathZ(x1);S.folk=[];S.dim=0;b.fuel=100;Snd.dawn();
+      const b=S.b,x0=b.x,ph=b.ph,n=S.saved.length,full=s>1,spring=!!S.thaw,go=full?7.4:s?5.2:11,per=n?full?clamp(9/n,.32,1.15):Math.min(.35,2.4/n):0,step=s?n*per+(n?1.8:0):0,sum=full?5.6:0,x1=x0+go*1.4,Z=pathZ(x1);S.folk=[];S.dim=0;b.fuel=100;Snd.dawn();
       const roads=S.seenRoutes.map(k=>ROUTES[k].name.replace(/^The/,'the')),ways=[...new Set(S.ways)].map(k=>'the '+EVENTS[k].name.toLowerCase()),and=l=>l.length>1?l.slice(0,-1).join(', ')+' and '+l.at(-1):l[0];
-      const lines=[[3.2,'Morning',n?`${n} ${n===1?'soul feels':'souls feel'} the sun`:S.co?'Nobody is left to see it but the two of you':'You walk into it alone',full?3.9:s?1.8:5.5]];if(s===1&&n)lines.push([go+.2,'Home',n>1?'They step down into the light':S.saved[0].name+' steps down into the light',step]);
+      const lines=[[3.2,spring?'Spring':'Morning',n?`${n} ${n===1?'soul feels':'souls feel'} ${spring?'grass underfoot':'the sun'}`:S.co?'Nobody is left to see it but the two of you':'You walk into it alone',full?3.9:s?1.8:5.5]];if(s===1&&n)lines.push([go+.2,'Home',n>1?'They step down into the light':S.saved[0].name+' steps down into the light',step]);
       if(full){S.saved.forEach((f,i)=>lines.push([go+.3+i*per,f.name,'the '+TRADES[f.role].name,Math.max(per+.1,1.3)]));
         lines.push([go+step+.2,'The road behind you',[roads.length?`You came by ${and(roads)}.`:'',ways.length?`You stopped at ${and(ways)}.`:'',S.lost.length?`You remember ${and(S.lost.slice(0,6))}${S.lost.length>6?' and others':''}.`:'',!roads.length&&!ways.length?'Every step of it was snow.':''].filter(Boolean).join(' '),5.2])}
       play({id:'dawn',mode:'win',dur:go+step+sum,lines,undo(){S.off=0;S.folk=[]},end(){UI.results(true)},
-        run(t){S.dawn=clamp((t-.8)/6,0,1);const w=Math.min(t,go);b.x=x0+w*1.4;b.z=pathZ(b.x);b.spd=t<go?1.6:0;b.ph=ph+w;
+        run(t){S.dawn=clamp((t-.8)/6,0,1)*(spring?.4:1);const w=Math.min(t,go);b.x=x0+w*1.4;b.z=pathZ(b.x);b.spd=t<go?1.6:0;b.ph=ph+w;
           S.ps.forEach((p,i)=>{const k=s?clamp((t-go)/2,0,1):0;p.x=b.x+9-i*3;p.z=b.z+lerp(7+i*3,-2-i*2.5,k);p.fx=k>0&&k<1?0:1;p.fz=k>0&&k<1?-1:0;p.moving=t<go||k>0&&k<1;p.ph=t*9});
           if(!step)return;S.off=clamp(Math.floor((t-go)/per)+1,0,t<go?0:n);S.folk=S.saved.slice(0,S.off).map((f,i)=>{const k=clamp((t-go-i*per)/1.7,0,1),tx=x1+13+(i%5)*2.1+(i/5|0)*.8,tz=Z+3+(i/5|0)*2.2+(i%2)*.5;return{name:f.name,role:f.role,st:1,x:lerp(x1+1,tx,k),z:lerp(Z+4,tz,k),ph:t*8+i,mv:k<1,yaw:k<1?Math.atan2(tx-x1-1,tz-Z-4):Math.PI/2,t:9}})},
         shots:[{at:0,cam(k,e,l){e.set(b.x-44+k*8,6+k*8,b.z+22-k*4);l.set(b.x+22,9.5-k,b.z-3)}},
@@ -92,10 +92,12 @@ const Cine=(()=>{
 const Voice=(()=>{
   let gap=0,idle=25,left=0,was=null;const e=$('talk');
   const pick=l=>l[Math.random()*l.length|0];
-  function say(kind,who,force){if(!S.saved.length||gap>0&&!force)return;const f=who||pick(S.saved),l=TALK[kind],set=Array.isArray(l)?l:l[f.role]||l.any;if(!set)return;
+  function say(kind,who,force){if(!S.saved.length||gap>0&&!force)return;const f=who||pick(S.saved),hi=kind==='aboard'&&Tales.greet(f);if(hi)return line(f.name,hi,6);const l=TALK[kind],set=Array.isArray(l)?l:l[f.role]||l.any;if(!set)return;
     const lost=S.lost.at(-1)||'';e.innerHTML=`<b>${f.name}</b> ${pick(set).replace('%',lost)}`;e.classList.add('on');left=5;gap=14;idle=34+Math.random()*20}
+  // someone in particular, with something to say
+  function line(name,text,secs){e.innerHTML=`<b>${name}</b> ${text}`;e.classList.add('on');left=secs;gap=secs+4;idle=34+Math.random()*20}
   const snap=()=>({n:S.saved.length,lost:S.lost.length,r:S.region,b:S.bossDone,al:!!S.alert,g:!!S.gale,w:S.ways.length,seed:S.seed});
-  return{say,clear(){left=0;e.classList.remove('on')},
+  return{say,line,clear(){left=0;e.classList.remove('on')},
     tick(dt){if(left>0&&(left-=dt)<=0)e.classList.remove('on');if(S.mode!=='play'||S.demo||S.school)return;gap-=dt;const v=was,q=was=snap();if(!v||v.seed!==q.seed){gap=0;return}
       if(q.n>v.n)say('aboard',S.saved.at(-1),true);else if(q.b>v.b)say('felled',null,true);else if(q.r>v.r)say('land'+q.r,null,true);else if(q.lost>v.lost)say('lost',null,true);else if(q.al&&!v.al)say('alarm');else if(q.w>v.w)say('stop');else if(q.g&&!v.g)say('storm');
       else if((idle-=dt)<=0){idle=20;if(!S.boss&&!S.alert)say(Math.random()<.5?'idle':'land'+S.region)}}};
@@ -105,7 +107,7 @@ const Voice=(()=>{
 const Photo=(()=>{
   const box=$('photo'),pts=new Map();let on=false,v=null,was=0,note=0;
   function open(){if(S.mode!=='pause')return;UI.hide();on=true;$('hud').hidden=true;box.hidden=false;document.body.classList.add('shooting');keys.clear();const p=S.ps[S.me];v={a:.5,h:.2,d:34,x:lerp(p.x,S.b.x,.5),y:6,z:lerp(p.z,S.b.z,.5)};was=performance.now();
-    R.cine={t:0,dur:1e9,snap:true,ease:0,fn(t,e,l){const n=performance.now(),dt=Math.min(.05,(n-was)/1000);was=n;const mx=axis(['KeyA','ArrowLeft'],['KeyD','ArrowRight']),mz=axis(['KeyW','ArrowUp'],['KeyS','ArrowDown']),my=axis(['KeyQ'],['KeyE']),s=dt*(6+v.d*.6);
+    R.cine={t:0,dur:1e9,snap:true,ease:0,fn(t,e,l){const n=performance.now(),dt=Math.min(.05,(n-was)/1000);was=n;const mx=axis(Keys.list('left').concat('ArrowLeft'),Keys.list('right').concat('ArrowRight')),mz=axis(Keys.list('up').concat('ArrowUp'),Keys.list('down').concat('ArrowDown')),my=axis(['KeyQ'],['KeyE']),s=dt*(6+v.d*.6);
       move(mx*s,mz*s);v.y=clamp(v.y+my*s,.8,24);const c=Math.cos(v.h)*v.d;e.set(v.x+Math.sin(v.a)*c,0,v.z+Math.cos(v.a)*c);e.y=Math.max(H(e.x,e.z)+.7,v.y+Math.sin(v.h)*v.d);l.set(v.x,v.y,v.z)}};
     $('snap').focus({preventScroll:true});say('')}
   const move=(x,z)=>{const c=Math.cos(v.a),s=Math.sin(v.a);v.x=clamp(v.x+x*c+z*s,S.b.x-60,S.b.x+60);v.z=clamp(v.z-x*s+z*c,S.b.z-50,S.b.z+50)};

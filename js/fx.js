@@ -2,7 +2,7 @@
 const FX=(()=>{
   const N=5000,pos=new Float32Array(N*3),dat=new Float32Array(N*4),col=new Float32Array(N*4),vel=new Float32Array(N*3),lif=new Float32Array(N),max=new Float32Array(N),siz=new Float32Array(N),grv=new Float32Array(N),drg=new Float32Array(N);
   let head=0;const c=new T3.Color(),cache={};
-  const rgb=h=>cache[h]||(c.set(h),cache[h]=[c.r,c.g,c.b]);
+  const rgb=h=>cache[h]||(c.set(Look.hue(h)),cache[h]=[c.r,c.g,c.b]);
   const g=new T3.BufferGeometry();
   const aP=new T3.BufferAttribute(pos,3),aD=new T3.BufferAttribute(dat,4),aC=new T3.BufferAttribute(col,4);for(const a of[aP,aD,aC])a.setUsage(T3.DynamicDrawUsage);
   g.setAttribute('position',aP);g.setAttribute('dat',aD);g.setAttribute('col',aC);
@@ -25,7 +25,7 @@ const FX=(()=>{
       else if(k<2.5){vec2 e=abs(p);a=.2+.36*step((p.y+1.)*.5,pr)+.7*max(smoothstep(.86,.96,e.x),smoothstep(.985,.995,e.y));}
       else if(k<3.5){a=pow(max(0.,1.-d),1.6);cov=.35;}
       else if(k<4.5){float f=sn(w*1.6+vec2(0,-t*2.))*.6+sn(w*3.7-vec2(t,t*3.))*.4;a=smoothstep(1.,.35,d+f*.55-.2);cov=.45;gl_FragColor=vec4(mix(vC.rgb,vec3(1.,.85,.4),f*f)*a*vC.a*1.5,a*vC.a*cov);return;}
-      else if(k>5.5){float e=d+(sn(w*1.4)-.5)*.3;if(e>1.)discard;float o=smoothstep(1.,.9,e);vec3 q=mix(vec3(.015,.07,.12),vec3(.05,.2,.27),sn(w*.9+vec2(t*.35,t*.2)));q=mix(q,vec3(.75,.95,.95),smoothstep(.8,.9,e));gl_FragColor=vec4(q*o,o)*vC.a;return;}
+      else if(k>5.5){float e=d+(sn(w*1.4)-.5)*.3;if(e>1.)discard;float o=smoothstep(1.,.9,e);vec3 q=mix(vec3(.015,.07,.12),vec3(.05,.2,.27),sn(w*.9+vec2(t*.35,t*.2)));if(vC.b<.5)q=vC.rgb*(.55+.6*sn(w*1.3+vec2(t*.1,0.)))+vec3(.35,.4,.38)*smoothstep(.72,.8,sn(w*.8+vec2(t*.08,4.)));q=mix(q,vC.b<.5?vC.rgb*.5:vec3(.75,.95,.95),smoothstep(.8,.9,e));gl_FragColor=vec4(q*o,o)*vC.a;return;}
       else{if(d>1.)discard;a=smoothstep(.93,.97,d)*(.55+.45*step(.5,fract(atan(p.y,p.x)*3.8197+t*.4)));}
       a*=vC.a;gl_FragColor=vec4(vC.rgb*a,a*cov);}`}));
   dec.frustumCulled=false;dec.renderOrder=3;
@@ -36,7 +36,7 @@ const FX=(()=>{
   const SN=500,sg=new T3.InstancedMesh(new T3.BoxGeometry(1,1,1),new T3.MeshBasicMaterial({toneMapped:true}),SN);sg.frustumCulled=false;sg.count=0;sg.setColorAt(0,new T3.Color());const segs=[],up=new T3.Vector3(0,0,1),a=new T3.Vector3(),b=new T3.Vector3(),sq=new T3.Quaternion(),sm=new T3.Matrix4(),ss=new T3.Vector3();
   const nums=[];
   const F={
-    group:[pts,dec,sg],pts,dec,rgb,nums,trauma:0,flashA:0,flashC:'#fff',stop:0,
+    group:[pts,dec,sg],recolour(){for(const k in cache)delete cache[k]},pts,dec,rgb,nums,trauma:0,flashA:0,flashC:'#fff',stop:0,
     p(x,y,z,vx,vy,vz,life,size,colr,o){const i=head;head=(head+1)%N;pos[i*3]=x;pos[i*3+1]=y;pos[i*3+2]=z;vel[i*3]=vx;vel[i*3+1]=vy;vel[i*3+2]=vz;lif[i]=max[i]=life;siz[i]=size;const q=rgb(colr),b=o&&o.b||1;col[i*4]=q[0]*b;col[i*4+1]=q[1]*b;col[i*4+2]=q[2]*b;col[i*4+3]=o&&o.cov!==undefined?o.cov:.35;grv[i]=o&&o.g||0;drg[i]=o&&o.d||1.5},
     burst(x,y,z,n,colr,spd,size,o){if(OPT.quality<1)n=Math.ceil(n*.5);for(let i=0;i<n;i++){const a=Math.random()*TAU,u=Math.random(),s=spd*(.4+Math.random()*.6);F.p(x,y,z,Math.cos(a)*s*(1-u*.5),u*s*.9,Math.sin(a)*s*(1-u*.5),.35+Math.random()*.4,size*(.6+Math.random()*.7),colr,o||{b:2,g:9})}},
     snow(x,z,n,spd,size=.7){for(let i=0;i<n;i++){const a=i/n*TAU+Math.random();F.p(x+Math.cos(a)*size,H(x,z)+.3,z+Math.sin(a)*size,Math.cos(a)*spd,1+Math.random()*spd*.5,Math.sin(a)*spd,.5+Math.random()*.5,size*(1+Math.random()),0xe6f4f2,{cov:.8,g:3,d:3})}},

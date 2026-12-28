@@ -33,7 +33,7 @@
     <div class="bar beast"><i></i></div>
   </div>
   <div id="road"><div id="track"></div><div id="region"></div></div>
-  <div id="tally"><div><b id="lvl"></b></div><div id="time"></div><div id="kills"></div><div id="folk"></div><div id="crew"></div></div>
+  <div id="tally"><div><b id="lvl"></b></div><div id="time"></div><div id="kills"></div><div id="folk"></div><div id="crew"></div><div id="favour"></div></div>
   <div id="alert" role="alert" hidden><b></b><div class="bar"><i></i></div></div>
   <div id="boss" hidden><span></span><div class="bar"><i></i></div></div>
   <div id="vitals">
@@ -70,7 +70,7 @@
 <div id="say" aria-live="polite"></div>
 <div id="card" aria-live="polite"></div>
 <div id="cine" hidden><p id="line" aria-live="polite"></p><button id="skip">Skip <kbd>Esc</kbd></button></div>
-<div id="photo" hidden><div id="shot"><p id="phelp">Drag to turn. Scroll or pinch to zoom. <span>WASD to move, Q and E for height.</span></p><p id="snapped" role="status"></p><button id="snap">Save picture</button><button id="unshoot">Done</button></div></div>
+<div id="photo" hidden><div id="shot"><p id="phelp">Drag to turn. Scroll or pinch to zoom. <span>Use your walking keys to move, Q and E for height.</span></p><p id="snapped" role="status"></p><button id="snap">Save picture</button><button id="unshoot">Done</button></div></div>
 <div id="screen"></div>
 <div id="load"><img class="crest" src="icons/crest.svg" alt=""><h1>Emberback</h1><p id="loadTxt">Lighting the hearth…</p></div>
 
@@ -84,7 +84,7 @@ try{
     import('three'),import('three/addons/postprocessing/EffectComposer.js'),import('three/addons/postprocessing/RenderPass.js'),
     import('three/addons/postprocessing/UnrealBloomPass.js'),import('three/addons/postprocessing/OutputPass.js'),import('three/addons/postprocessing/ShaderPass.js')]);
   window.THREE=T;window.POST={EffectComposer,RenderPass,UnrealBloomPass,OutputPass,ShaderPass};
-  for(const f of ['data','audio','models','fx','coop','sim','bosses','land','road','journey','school','render','book','ui','scenes','net','app','main'])await new Promise((ok,no)=>{
+  for(const f of ['data','comfort','audio','models','fx','coop','sim','bosses','land','road','journey','school','render','book','tales','ui','scenes','card','net','app','main'])await new Promise((ok,no)=>{
     const s=document.createElement('script');s.src='js/'+f+'.js';s.onload=ok;s.onerror=()=>no(Error('Could not load js/'+f+'.js'));document.body.append(s)});
 }catch(e){console.error(e);say('The game could not start: '+e.message+'. The game also needs an internet connection to load its 3D library.')}
 </script>

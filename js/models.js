@@ -35,7 +35,7 @@ function litMat(inst,o={}){
     s.fragmentShader='varying float vGlow;varying float vFlash;varying vec3 vLp;uniform float uDim;\n'+s.fragmentShader.replace('#include <emissivemap_fragment>','float lh=fract(sin(dot(floor(vLp*.5+.5),vec3(12.9,78.2,37.7)))*43758.5)*.88+.06;totalEmissiveRadiance+=vColor.rgb*vGlow*smoothstep(uDim-.05,uDim+.05,lh)+vec3(1.,.92,.8)*vFlash;');
   };m.customProgramCacheKey=()=>'lit'+inst;return m;
 }
-const INK=0x1c2645,INK2=0x2b3962,INK3=0x3c4f7e,BONE=0xdde9e4,EYE=0xc8fff0,DANGER=0xff3f8e,FUR=0x6b4a3c,FUR2=0x8a614a,FUR3=0x4d3531,WOOD=0x7a5238,FLAME=0xff7a3c,GOLD=0xffc35a,SNOW=0xd8ecec;
+const HIDE=0xc9b795,HIDE2=0xddd0b6,SHELL=0x5c6b4c,SKIN=0x8b9470,INK=0x1c2645,INK2=0x2b3962,INK3=0x3c4f7e,BONE=0xdde9e4,EYE=0xc8fff0,DANGER=0xff3f8e,FUR=0x6b4a3c,FUR2=0x8a614a,FUR3=0x4d3531,WOOD=0x7a5238,FLAME=0xff7a3c,GOLD=0xffc35a,SNOW=0xd8ecec;
 const eyes=(k,y,z,w=.16,r=.08,c=EYE)=>k.box(r*1.6,r,r,w,y,z,c,{glow:2.6}).box(r*1.6,r,r,-w,y,z,c,{glow:2.6});
 const GEO={
   shade(){const k=new Kit();k.cone(.62,1.7,0,.95,0,INK,{},6).ico(.36,0,1.75,.08,INK2).cone(.42,.6,0,2.05,-.06,INK,{r:[-.3,0,0]});
@@ -66,6 +66,11 @@ const GEO={
     return k.build()},
   // scenery
   pine(){const k=new Kit();k.cyl(.2,.34,1.6,0,.7,0,FUR3);for(let i=0;i<4;i++){const r=2.1-i*.43;k.cone(r,2.3,0,2.1+i*1.35,0,[0x1f5a5c,0x256866,0x2d7670,0x38857b][i],{r:[0,i*.7,0]},7).cone(r*.72,1.2,0,2.95+i*1.35,0,SNOW,{r:[0,i*.7+.2,0]},7)}return k.build()},
+  // what grows once the snow is gone
+  birch(){const k=new Kit();k.tube([[0,0,0],[.12,2,0],[-.05,4.2,.1],[.1,6,0]],.24,.1,0xe8e4d6);for(let i=0;i<4;i++)k.box(.34,.12,.1,(i%2-.5)*.1,.9+i*1.05,.14,0x3a3436);k.ico(1.5,.2,5.3,0,0x7fb04a,{j:.3,s:[1,.85,1]},1).ico(1.15,-.8,4.4,.4,0x94c258,{j:.3},1).ico(1,.8,4.2,-.5,0x6a9c44,{j:.3},1);return k.build()},
+  reed(){const k=new Kit();for(let i=0;i<9;i++){const a=i*2.4,r=.18+i*.07;k.cone(.07,1.5+(i%4)*.35,Math.cos(a)*r,.75,Math.sin(a)*r,[0x8fae4c,0xa9bd5e,0x74953f][i%3],{r:[Math.sin(a)*.2,0,-Math.cos(a)*.2]},4)}k.cyl(.09,.09,.45,.1,2,.1,0x7a4e30).cyl(.09,.09,.45,-.3,1.7,.2,0x7a4e30).ico(.16,.5,.25,.3,0xf7d94c).ico(.14,-.45,.2,-.3,0xf4f0e6);return k.build()},
+  // the crest of a flood
+  foam(){return new Kit().ico(1,0,0,0,0x4f9fb4,{j:.35},1).ico(.62,0,.62,0,0xe6f6f4,{j:.4},1).build()},
   dead(){const k=new Kit();k.tube([[0,0,0],[.1,1.7,0],[-.1,3.2,.1],[.15,4.8,0]],.3,.07,FUR3).tube([[0,2,0],[1,3,.3],[1.3,4,.2]],.13,.03,FUR3).tube([[0,2.7,0],[-1,3.5,-.3],[-1.2,4.4,0]],.12,.03,FUR3);return k.build()},
   ember(){const k=new Kit(),g={glow:1.3};k.tube([[0,0,0],[.15,1.4,0],[-.12,2.7,.1],[.1,3.6,0]],.42,.16,0x8c4632).tube([[0,1.7,0],[1.1,2.6,.2],[1.6,3.7,0]],.2,.05,0x8c4632).tube([[0,2.2,0],[-1.1,3.1,-.2],[-1.4,4.1,.2]],.2,.05,0x8c4632).tube([[.18,.2,.36],[.3,1.4,.3],[.05,2.7,.32]],.07,.05,FLAME,g);
     for(const[x,y,z,r]of[[1.6,3.9,0,.65],[-1.4,4.3,.2,.7],[.1,4.2,0,.85],[.8,3.1,.5,.42]])k.ico(r,x,y,z,0xff9a4a,{glow:.55,j:.25},1);return k.build()},
@@ -79,7 +84,7 @@ const GEO={
   gem(){return new Kit().oct(.3,0,0,0,0x64f0c0,{s:[1,1.5,1],glow:.9}).build()},
   log(){return new Kit().cyl(.2,.22,1.1,0,0,0,WOOD,{r:[0,0,Math.PI/2]},7).cyl(.13,.13,1.14,0,0,0,FLAME,{r:[0,0,Math.PI/2],glow:1.3},6).build()},
   bolt(){return new Kit().oct(.34,0,0,0,0xffd890,{s:[.7,.7,2.6],glow:2.2}).build()},
-  orb(){return new Kit().ico(.36,0,0,0,DANGER,{glow:2},1).ico(.2,0,.2,.12,0xffffff,{glow:3}).build()},
+  orb(){return new Kit().ico(.36,0,0,0,Look.hue(DANGER),{glow:2},1).ico(.2,0,.2,.12,0xffffff,{glow:3}).build()},
   lantern(){const k=new Kit();k.ico(.36,0,0,0,GOLD,{glow:2},1);for(let i=0;i<4;i++)k.box(.07,.9,.07,Math.cos(i*1.57+.8)*.36,0,Math.sin(i*1.57+.8)*.36,0x5b3428);return k.box(.72,.12,.72,0,.48,0,0x5b3428).box(.72,.12,.72,0,-.48,0,0x5b3428).build()},
   bellframe(){const k=new Kit(),a=0x5f5b78;for(const s of[1,-1])k.box(.7,5,.8,s*2,2.4,0,a).box(1.1,.7,1.2,s*2,.2,0,0x757090);return k.box(5.2,.6,1,0,5.1,0,WOOD).box(5.3,.3,1.1,0,5.5,0,SNOW).build()},
   bell(){return new Kit().cyl(.12,.12,.5,0,-.2,0,0x4a5160).cyl(.55,.95,1.2,0,-1,0,0xc79a4a,{},9).cyl(.95,1.3,.6,0,-1.9,0,0xc79a4a,{},9).cyl(1.34,1.34,.16,0,-2.2,0,GOLD,{},9).ico(.3,0,-2.45,0,0x4a5160).build()},
@@ -115,16 +120,33 @@ function makePlayer(mat){
   return g;
 }
 // Emberback: part mammoth, part elk, part hill. Built facing +Z.
-function makeBeast(mat){
+// kind: a key of STEEDS. Every beast has the same moving parts and wears the same gear
+function makeBeast(mat,kind='ember'){
   const g=new T3.Group(),mk=(k,p)=>{const m=new T3.Mesh(k.build(),mat);m.castShadow=true;m.receiveShadow=true;p.add(m);return m};
-  const body=new T3.Group();g.add(body);g.body=body;
+  const rig=STEEDS[kind],elk=kind==='elk',tort=kind==='tortoise',body=new T3.Group();g.add(body);g.body=body;g.kind=kind;
   let k=new Kit();
-  k.ico(1,0,0,0,FUR,{s:[4.4,4.1,7.4],j:.07},2).ico(1,0,1.7,3.4,FUR2,{s:[3.7,3.6,3.8],j:.09},2).ico(1,0,.7,-4.6,FUR,{s:[3.6,3.4,3.6],j:.08},2);
-  for(let i=0;i<34;i++){const a=i/34*TAU,x=Math.cos(a)*4.1,z=Math.sin(a)*7;k.cone(.95,3.4+Math.sin(i*5.3)*.7,x,-2.5,z,[FUR3,FUR,FUR2][i%3],{r:[Math.PI,a,0]},4)}
-  for(let i=0;i<16;i++){const a=i/16*TAU;k.cone(.8,2.6,Math.cos(a)*3.5,.2,4.6+Math.sin(a)*2.6,i%2?FUR2:0xa3785b,{r:[Math.PI,a,0]},4)}
-  k.tube([[0,1,-7.6],[0,-.5,-9],[.3,-2.6,-9.4]],.45,.7,FUR3);
-  // snow on the shoulders
-  k.ico(1,0,4.3,4,SNOW,{s:[2.4,.8,2.2],j:.12},1);
+  if(elk){
+    // lean and pale, with a deep chest, a long neck and a dark saddle of fur
+    k.ico(1,0,.8,.2,HIDE,{s:[2.9,2.7,7],j:.05},2).ico(1,0,.7,4,HIDE2,{s:[2.7,3.1,3.2],j:.06},2).ico(1,0,1,-5,HIDE,{s:[2.5,2.6,3],j:.05},2).ico(1,0,-.5,1,0xd9d2c0,{s:[2.2,1.9,5.4],j:.05},1);
+    k.tube([[0,1.6,5.2],[0,3.1,6.9],[0,4.7,8],[0,5.7,8.7]],2,1.05,HIDE,{},9);
+    for(let i=0;i<20;i++){const a=(i/19-.5)*Math.PI*1.25,q=i%3;k.cone(.62,2.7+Math.sin(i*4.1)*.6,Math.sin(a)*1.75,1.5-q*.8,5.6+Math.cos(a)*1.5-q*.3,[0xf1ece0,HIDE2,0xe6dccb][q],{r:[Math.PI-.25,a,0]},4)}
+    for(let i=0;i<9;i++)k.cone(.5,1.5,0,5.6-i*.52,7.1-i*.52,0x5a4438,{r:[-.9,0,0]},4);
+    k.cone(.8,2,0,1.6,-7.7,0xf1ece0,{r:[-2.2,0,0]},5)
+  }else if(tort){
+    // a mossy dome of plates, with a rim of old stone and two pines that never fell off
+    k.ico(1,0,-1.6,-.2,SHELL,{s:[6.4,5.2,8.6],j:.02},3).ico(1,0,-3.2,-.2,0x8a8264,{s:[5.6,2.4,7.8],j:.04},2);
+    for(let i=0;i<22;i++){const a=i/22*TAU;k.box(1.9,1.1,1.5,Math.cos(a)*6.1,-2.5,-.2+Math.sin(a)*8.2,i%2?0x6f6a58:0x83795f,{r:[0,-a,.18]})}
+    for(const[r,y,n,q]of[[5.5,.3,11,1.55],[3.7,2,8,1.4]])for(let i=0;i<n;i++){const a=(i+.5)/n*TAU;k.cone(q,1,Math.cos(a)*r,y,-.2+Math.sin(a)*r*1.35,[0x6f8a58,0x5d7a56,0x7d7a52][i%3],{r:[Math.sin(a)*.75,0,-Math.cos(a)*.75]},6)}
+    for(const[x,z,h]of[[4.6,-6,3],[-4.3,-6.6,2.3],[-5,5.2,1.8]])k.cyl(.16,.2,1.2,x,.5,z,0x4a2c26).cone(1.15,h,x,1.2+h/2,z,0x3f7466,{},6).cone(.8,h*.7,x,1.9+h*.72,z,0x4c8a78,{},6).cone(.5,h*.3,x,2.3+h*.95,z,SNOW,{},6);
+    k.ico(1,0,1.7,5.4,SNOW,{s:[3.1,.6,1.8],j:.12},1).ico(1,3.9,.8,2.4,SNOW,{s:[1.4,.5,2.2],j:.12},1).tube([[0,-2.6,7.4],[0,-2,8.8],[0,-1.7,9.8]],2,1.7,SKIN,{},8).cone(.8,2.6,0,-3.4,-8.9,SKIN,{r:[-1.9,0,0]},6)
+  }else{
+    k.ico(1,0,0,0,FUR,{s:[4.4,4.1,7.4],j:.07},2).ico(1,0,1.7,3.4,FUR2,{s:[3.7,3.6,3.8],j:.09},2).ico(1,0,.7,-4.6,FUR,{s:[3.6,3.4,3.6],j:.08},2);
+    for(let i=0;i<34;i++){const a=i/34*TAU,x=Math.cos(a)*4.1,z=Math.sin(a)*7;k.cone(.95,3.4+Math.sin(i*5.3)*.7,x,-2.5,z,[FUR3,FUR,FUR2][i%3],{r:[Math.PI,a,0]},4)}
+    for(let i=0;i<16;i++){const a=i/16*TAU;k.cone(.8,2.6,Math.cos(a)*3.5,.2,4.6+Math.sin(a)*2.6,i%2?FUR2:0xa3785b,{r:[Math.PI,a,0]},4)}
+    k.tube([[0,1,-7.6],[0,-.5,-9],[.3,-2.6,-9.4]],.45,.7,FUR3);
+    // snow on the shoulders
+    k.ico(1,0,4.3,4,SNOW,{s:[2.4,.8,2.2],j:.12},1);
+  }
   // blankets, deck and houses
   k.box(8.6,.25,5.6,0,3.4,-1.8,WOOD).box(8.9,2.6,3.6,0,2.2,-1.8,0xb5433e).box(8.95,.5,3.62,0,1.2,-1.8,GOLD);
   for(let i=0;i<9;i++)for(const s of[1,-1])k.box(.16,1,.16,s*4.2,4,-4.4+i*.65,FUR3);
@@ -134,21 +156,37 @@ function makeBeast(mat){
   k.cyl(2.2,1.4,1.6,0,4.3,-1.3,0x59606e,{},9).cyl(2.35,2.35,.4,0,5.1,-1.3,0x757e8c,{},9).ico(1.5,0,5,-1.3,FLAME,{glow:1.5,s:[1.2,.55,1.2],j:.3},1);
   for(let i=0;i<5;i++){const a=i/5*TAU;k.cyl(.17,.2,2.7,Math.cos(a)*.8,5.8,-1.3+Math.sin(a)*.8,0x4a2c26,{r:[Math.sin(a)*.5,0,-Math.cos(a)*-.5]})}
   mk(k,body);
-  const head=new T3.Group();head.position.set(0,1.9,7);body.add(head);g.head=head;k=new Kit();
+  const head=new T3.Group();head.position.set(...rig.head);body.add(head);g.head=head;k=new Kit();
+  if(elk){
+    k.ico(1,0,.1,.6,HIDE,{s:[1.15,1.25,1.7],j:.05},2).ico(1,0,-.35,2.3,HIDE2,{s:[.75,.75,1.5],j:.05},1).box(.8,.4,.4,0,-.3,3.7,0x3a2c2e).cone(.5,1.9,0,-1.5,1.2,0xf1ece0,{r:[Math.PI,0,0]},5);
+    for(const s of[1,-1]){
+      k.cone(.35,1.5,s*1.4,.7,-.1,HIDE,{r:[0,0,-s*1.25]},4).ico(.17,s*.95,.35,1.4,0xffe9b8,{glow:1.5});
+      k.tube([[s*.55,1,0],[s*1.6,2.7,-.9],[s*3.2,4.4,-1.5],[s*4.1,6.7,-1.1],[s*3.7,8.8,0]],.36,.1,0xe4cfa8,{},6);
+      for(const[a,b]of[[[1.4,2.4,-.8],[2,3.7,1.1]],[[2.4,3.6,-1.3],[4.6,4,.2]],[[3.4,4.8,-1.5],[5.6,5.9,-.6]],[[4,6.2,-1.2],[5.7,7.9,-.4]]])k.tube([[s*a[0],a[1],a[2]],[s*b[0],b[1],b[2]]],.23,.06,0xe4cfa8);
+      k.box(.05,.9,.05,s*4.4,3.5,.1,FUR3).ico(.32,s*4.4,2.9,.1,GOLD,{glow:2.4}).box(.05,1,.05,s*5.4,5.2,-.6,FUR3).ico(.28,s*5.4,4.6,-.6,GOLD,{glow:2.4})}
+  }else if(tort){
+    k.ico(1,0,0,.8,SKIN,{s:[2,1.75,2.5],j:.05},2).ico(1,0,-.35,2.7,0x9aa37c,{s:[1.5,1.05,1.4],j:.05},1).cone(.55,.8,0,-.1,4.1,BONE,{r:[2.2,0,0]},4).ico(1,0,1.2,.3,0x6f8a58,{s:[1.5,.5,1.6],j:.14},1);
+    for(let i=0;i<7;i++)k.cone(.3,1.5+(i%3)*.4,(i-3)*.36,-1.7,2.2+Math.abs(i-3)*-.15,i%2?SNOW:0xb9c2a4,{r:[Math.PI,0,0]},4);
+    for(const s of[1,-1])k.ico(.24,s*1.45,.45,2.1,0xffe9b8,{glow:1.4}).ico(1,s*1.45,.95,2,0x7f8a66,{s:[.45,.22,.7]},1).tube([[s*1.5,1.1,.2],[s*2.6,1.7,.4],[s*3.1,.9,.7]],.12,.08,FUR3).ico(.34,s*3.1,.4,.7,GOLD,{glow:2.4})
+  }else{
   k.ico(1,0,0,.9,FUR2,{s:[2.1,2.2,2.4],j:.08},2).ico(1,0,-.9,2.8,FUR,{s:[1.35,1.4,1.7],j:.08},1).ico(1,0,1.4,.6,0xa3785b,{s:[1.7,1.1,1.6],j:.16},1).box(1,.5,.5,0,-.7,4.2,FUR3);
-  for(let i=0;i<7;i++)k.cone(.5,2.3+(i%3)*.5,(i-3)*.42,-2.7,1.9+Math.abs(i-3)*-.15,i%2?FUR3:FUR,{r:[Math.PI,0,0]},4);
-  for(const s of[1,-1]){
-    k.tube([[s*1.1,-1.3,2.8],[s*2.1,-2.6,4],[s*2.4,-2.8,5.6],[s*1.9,-1.7,7]],.45,.1,BONE,{},7);
-    k.tube([[s*1,1.7,.4],[s*2.6,3.3,0],[s*4.7,4.3,.3],[s*6,6.2,.9]],.42,.13,0xcdb596,{},6).tube([[s*2.6,3.3,0],[s*2.8,5.4,.9]],.26,.07,0xcdb596).tube([[s*3.7,3.9,.1],[s*4.1,6.2,.6]],.24,.07,0xcdb596).tube([[s*4.7,4.3,.3],[s*6.7,4.6,1.4]],.22,.07,0xcdb596);
-    k.box(.05,.9,.05,s*4.4,3.7,.2,FUR3).ico(.33,s*4.4,3.1,.2,GOLD,{glow:2.4}).box(.05,1,.05,s*2.5,2.8,0,FUR3).ico(.28,s*2.5,2.2,0,GOLD,{glow:2.4});
-    k.ico(.2,s*1.45,.1,2.6,0xffe9b8,{glow:1.5}).cone(.45,1.5,s*2.3,.5,.2,FUR,{r:[0,0,-s*1.8]},4);
+    for(let i=0;i<7;i++)k.cone(.5,2.3+(i%3)*.5,(i-3)*.42,-2.7,1.9+Math.abs(i-3)*-.15,i%2?FUR3:FUR,{r:[Math.PI,0,0]},4);
+    for(const s of[1,-1]){
+      k.tube([[s*1.1,-1.3,2.8],[s*2.1,-2.6,4],[s*2.4,-2.8,5.6],[s*1.9,-1.7,7]],.45,.1,BONE,{},7);
+      k.tube([[s*1,1.7,.4],[s*2.6,3.3,0],[s*4.7,4.3,.3],[s*6,6.2,.9]],.42,.13,0xcdb596,{},6).tube([[s*2.6,3.3,0],[s*2.8,5.4,.9]],.26,.07,0xcdb596).tube([[s*3.7,3.9,.1],[s*4.1,6.2,.6]],.24,.07,0xcdb596).tube([[s*4.7,4.3,.3],[s*6.7,4.6,1.4]],.22,.07,0xcdb596);
+      k.box(.05,.9,.05,s*4.4,3.7,.2,FUR3).ico(.33,s*4.4,3.1,.2,GOLD,{glow:2.4}).box(.05,1,.05,s*2.5,2.8,0,FUR3).ico(.28,s*2.5,2.2,0,GOLD,{glow:2.4});
+      k.ico(.2,s*1.45,.1,2.6,0xffe9b8,{glow:1.5}).cone(.45,1.5,s*2.3,.5,.2,FUR,{r:[0,0,-s*1.8]},4);
+    }
   }
   mk(k,head);
-  g.legsB=[[2.4,3.9],[-2.4,3.9],[2.4,-4.4],[-2.4,-4.4]].map(([x,z])=>{const p=new T3.Group();p.position.set(x,8,z);
-    mk(new Kit().cyl(1.35,1.05,4.4,0,-1.7,0,FUR,{},7).cone(1.5,2.6,0,-3.3,0,FUR3,{r:[Math.PI,0,0]},7),p);const n=new T3.Group();n.position.y=-3.8;p.add(n);
-    mk(new Kit().cyl(.95,1.05,3.8,0,-1.7,0,FUR3,{},7).cyl(1.25,1.45,.7,0,-3.8,0,0x2f2430,{},8).cone(.3,.6,.6,-3.9,1.2,BONE).cone(.3,.6,-.6,-3.9,1.2,BONE).cone(.3,.6,0,-3.9,1.35,BONE),n);p.shin=n;g.add(p);return p});
+  const[fx,f1,f2]=rig.feet;
+  g.legsB=[[fx,f1],[-fx,f1],[fx,f2],[-fx,f2]].map(([x,z])=>{const p=new T3.Group();p.position.set(x,8,z);const n=new T3.Group();n.position.y=-3.8;p.add(n);
+    if(elk){mk(new Kit().cyl(1,.5,4.6,0,-1.6,0,HIDE,{},7).ico(1,0,.3,0,HIDE,{s:[1.15,1.7,1.7],j:.05},1),p);mk(new Kit().ico(.56,0,.1,0,HIDE2).cyl(.42,.36,3.9,0,-1.8,0,0x5a4438,{},6).box(.42,.8,1,.3,-3.8,.2,0x2f2430).box(.42,.8,1,-.3,-3.8,.2,0x2f2430).cone(.4,.9,0,-2.9,-.4,0xf1ece0,{r:[2.6,0,0]},4),n)}
+    else if(tort){mk(new Kit().cyl(1.7,1.6,4.6,0,-1.8,0,SKIN,{},8),p);k=new Kit().cyl(1.55,1.9,3.6,0,-1.7,0,SKIN,{},8).cyl(1.95,2.1,.7,0,-3.7,0,0x5d654c,{},8);for(const q of[-.9,0,.9])k.cone(.4,.8,q,-3.9,1.8,BONE);for(let i=0;i<5;i++)k.ico(.5,Math.cos(i*1.3)*1.6,-1-i*.4,Math.sin(i*1.3)*1.6,0x6f8a58,{s:[1,.8,1],j:.1});mk(k,n)}
+    else{mk(new Kit().cyl(1.35,1.05,4.4,0,-1.7,0,FUR,{},7).cone(1.5,2.6,0,-3.3,0,FUR3,{r:[Math.PI,0,0]},7),p);mk(new Kit().cyl(.95,1.05,3.8,0,-1.7,0,FUR3,{},7).cyl(1.25,1.45,.7,0,-3.8,0,0x2f2430,{},8).cone(.3,.6,.6,-3.9,1.2,BONE).cone(.3,.6,-.6,-3.9,1.2,BONE).cone(.3,.6,0,-3.9,1.35,BONE),n);}
+    p.shin=n;g.add(p);return p});
   // gifts: gear[id][level-1] appears once that level is owned
-  const I1=0x59606e,I2=0x8793a3,RED=0xa63a35,gear=g.gear={},add=(id,l,k,p=body)=>{const m=mk(k,p);m.visible=false;((gear[id]=gear[id]||[])[l]=gear[id][l]||[]).push(m)};
+  const I1=0x59606e,I2=0x8793a3,RED=0xa63a35,gear=g.gear={},add=(id,l,k,p=body)=>{const m=mk(k,p);m.visible=false;if(p===head)m.scale.setScalar(rig.helm);else if(id==='thick')m.scale.x=rig.side;else if(id==='tread')m.scale.set(rig.leg,1,rig.leg);((gear[id]=gear[id]||[])[l]=gear[id][l]||[]).push(m)};
   k=new Kit();for(const s of[1,-1])for(let i=0;i<3;i++)k.box(.4,1.5,3.3-i*.3,s*(4.15-i*.28),1.1+i*1.15,3.9,i%2?I2:I1,{r:[0,0,s*(.05+i*.17)]}).ico(.17,s*(4.42-i*.3),1.1+i*1.15,4.9,GOLD).ico(.17,s*(4.42-i*.3),1.1+i*1.15,2.9,GOLD);add('thick',0,k);
   k=new Kit();for(const s of[1,-1])for(let i=0;i<3;i++)k.box(.4,1.5,2.8,s*(4-i*.3),.7+i*1.1,-5.3,i%2?I2:I1,{r:[0,s*.22,s*(.05+i*.2)]}).ico(.17,s*(4.25-i*.3),.7+i*1.1,-5.3,GOLD);add('thick',1,k);
   k=new Kit().box(2.7,.4,2.5,0,2.45,.7,I1,{r:[.15,0,0]}).box(2.1,.4,1.6,0,1.55,2.3,I2,{r:[.75,0,0]}).cone(.42,2,0,2.9,2.3,GOLD,{r:[.9,0,0]},6);add('thick',2,k,head);
@@ -163,11 +201,20 @@ function makeBeast(mat){
   k=new Kit();for(const s of[1,-1])k.box(.22,.22,3.6,s*2.6,8.1,-5.5,WOOD).tube([[s*3.6,8.2,-4.6],[s*2.6,8.3,-3.8],[s*1.7,8.2,-4.6]],.12,.1,I2).cone(.16,.7,s*2.6,8.2,-3.4,GOLD,{r:[1.57,0,0]});add('tower',2,k);
   k=new Kit().cyl(.09,.09,3.2,0,13,-6.2,WOOD).box(.08,1.3,2.5,0,13.8,-7.5,RED).box(.1,.25,2.5,0,13.3,-7.5,GOLD);for(const s of[1,-1])k.ico(.34,s*1.7,9.4,-4.6,GOLD,{glow:2.4});add('tower',3,k);
   const drum=(s,x,y,z,r)=>{const q={r:[0,0,Math.PI/2]};return new Kit().cyl(r,r,1.3,s*x,y,z,RED,q,10).cyl(r*1.07,r*1.07,.22,s*(x+.55),y,z,GOLD,q,10).cyl(r*.92,r*.92,.12,s*(x+.7),y,z,BONE,q,10)};
-  add('drum',0,drum(1,4.9,3.2,1.6,1.35));add('drum',1,drum(-1,4.9,3.2,1.6,1.35));add('drum',2,drum(1,4.3,3.5,-5.6,1.1));add('drum',3,drum(-1,4.3,3.5,-5.6,1.1));
+  const dx=4.9+rig.drumX,dz=4.3+rig.drumX;add('drum',0,drum(1,dx,3.2,1.6,1.35));add('drum',1,drum(-1,dx,3.2,1.6,1.35));add('drum',2,drum(1,dz,3.5,-5.6,1.1));add('drum',3,drum(-1,dz,3.5,-5.6,1.1));
   body.position.y=9.6;
   return g;
 }
 // Bosses are groups with named moving parts; bosses.js drives them.
+// the second shape of a great foe: other colours, and something more to it
+function altBoss(id,g,mat){
+  const mk=(k,p)=>{const m=new T3.Mesh(k.build(),mat);m.castShadow=true;p.add(m);return m},k=new Kit();mat.color.setRGB(...ALTS[id].tint);
+  if(id==='stag'){for(const s of[1,-1])k.tube([[s*.3,.7,-.2],[s*1.1,2.6,-1.6],[s*1.7,5,-2],[s*.9,7,-1.4]],.24,.05,0xd8c8ff,{glow:.8}).tube([[s*1.1,2.6,-1.6],[s*2.8,3.6,-2.2]],.16,.04,0xd8c8ff,{glow:.8});mk(k,g.head)}
+  else if(id==='wyrm'){for(const s of[1,-1])for(let i=0;i<4;i++)k.cone(.42,3.6-i*.5,s*(1.7+i*.12),1-i*.5,-.9-i*.3,0xffe2a0,{r:[-.9,0,-s*(.5+i*.35)],glow:.5},5);mk(k,g.segs[0]);for(let i=2;i<14;i+=2){const q=new Kit();for(const s of[1,-1])q.cone(.35,2.6*(1-i/22),s*1.6*(1-i/22),.9,0,0xffe2a0,{r:[0,0,-s*.9],glow:.4},5);mk(q,g.segs[i])}}
+  else if(id==='king'){for(let i=0;i<6;i++){const a=(i/5-.5)*2.6;k.cyl(.3,.75,1.1,Math.sin(a)*3.9,9+Math.cos(a)*2.4,-1.5,0xd9b45a,{glow:.35},8).box(.09,2.5,.09,Math.sin(a)*2.9,8+Math.cos(a)*1.8,-1.6,WOOD,{r:[0,0,-a]})}mk(k,g.torso)}
+  else if(id==='thaw'){for(let i=0;i<7;i++){const a=(i/6-.5)*2.7;k.cone(.6,5.5-Math.abs(i-3)*.6,Math.sin(a)*3.4,9.6+Math.cos(a)*2.2,-1.8,0xe2dcff,{r:[-.25,0,-a],glow:.7},5)}mk(k,g.torso)}
+  else if(id==='night'){for(let i=0;i<14;i++){const a=i/14*TAU;k.cone(.55,i%2?5:3.2,Math.cos(a)*7,Math.sin(a)*7+.5,-1.4,0xff9a50,{r:[0,0,a-Math.PI/2],glow:1.6},4)}k.oct(1,0,.5,-2.2,INK,{s:[5.6,5.6,.3]});mk(k,g.mask)}
+  return g}
 const BOSSMESH={
   stag(mat){const g=new T3.Group(),mk=(k,p=g)=>{const m=new T3.Mesh(k.build(),mat);m.castShadow=true;p.add(m);return m},W=0xe6f3ee,W2=0xb7d4d6;
     mk(new Kit().ico(1,0,4.4,0,W,{s:[1.25,1.35,2.6],j:.08},2).ico(1,0,4.9,1.8,W,{s:[1.35,1.6,1.3],j:.1},1).tube([[0,5,2.3],[0,6.3,3.2],[0,7.2,3.6]],.95,.55,W2,{},7).cone(.5,1.6,0,4.8,-2.8,W,{r:[-2.2,0,0]}).cone(1.15,3.2,0,4.3,2.5,W2,{r:[Math.PI-.25,0,0]},6).cone(.8,2.6,.7,4.2,1.9,W,{r:[Math.PI,.4,0]},5).cone(.8,2.6,-.7,4.2,1.9,W,{r:[Math.PI,-.4,0]},5));
@@ -183,6 +230,14 @@ const BOSSMESH={
     const cr=new Kit();for(let i=0;i<8;i++){const a=i/8*TAU;cr.cone(.16,1,Math.cos(a)*.8,9.5,Math.sin(a)*.8+.15,0xd9b45a)}mk(cr,b);
     g.arm=new T3.Group();g.arm.position.set(-2.2,7,0);b.add(g.arm);mk(new Kit().box(.7,3,.7,0,-1.2,.4,A,{r:[-.4,0,0]}).cyl(.17,.17,8.5,0,-1.2,2.4,WOOD,{r:[1.2,0,0]}).cyl(.6,1.9,2.6,0,.2,6.8,0xb98a4a,{r:[1.2,0,0]},10).cyl(1.95,2.05,.4,0,-.4,8,0xd9b45a,{r:[1.2,0,0],glow:.15},10).ico(.6,0,-.55,8.4,DANGER,{glow:1.6}),g.arm);
     const l=new T3.Group();l.position.set(2.2,7,0);b.add(l);g.armL=l;mk(new Kit().box(.7,3.2,.7,0,-1.4,.3,A,{r:[-.2,0,0]}).ico(.55,0,-3,.6,BONE),l);return g},
+  // Old Winter: slabs of old ice held together by roots, with moss where it has begun to give
+  thaw(mat){const g=new T3.Group(),mk=(k,p=g)=>{const m=new T3.Mesh(k.build(),mat);m.castShadow=true;p.add(m);return m},A=0x8fc3d4,B=0xbfe2ea,C=0x5e93ab,R0=0x4d3a30,M=0x7fa04a;
+    const b=new T3.Group();g.add(b);g.torso=b;let k=new Kit();k.cone(3.4,3.4,0,1.5,0,R0,{r:[Math.PI,0,0]},9).ico(1,0,4.1,0,C,{s:[2.9,2.6,2.3],j:.14},1).ico(1,0,6.7,-.3,A,{s:[3.5,2.4,2.5],j:.15},1).ico(1,2.7,7.6,-.2,B,{s:[1.7,1.4,1.6],j:.2},1).ico(1,-2.7,7.6,-.2,B,{s:[1.7,1.4,1.6],j:.2},1).ico(1,.9,7.9,-1.7,M,{s:[1.8,.7,1.2],j:.2},1).ico(1,-1.9,4.8,1.5,M,{s:[.9,.6,.6],j:.2},1);
+    for(let i=0;i<9;i++){const a=i/9*TAU;k.tube([[Math.cos(a)*2.2,3.4,Math.sin(a)*1.9],[Math.cos(a)*3.1,1.5,Math.sin(a)*2.8],[Math.cos(a+.3)*3.9,.1,Math.sin(a+.3)*3.6]],.42,.14,R0,{},5)}for(let i=0;i<9;i++)k.cone(.42,2.4+(i%3)*.8,(i-4)*.72,9.2+Math.cos(i-4)*.3,-1.4,i%2?B:A,{r:[-.5,0,-(i-4)*.17]},5);mk(k,b);
+    k=new Kit().ico(1,0,8.3,1.7,B,{s:[1.35,1.5,1.35],j:.08},1).box(.55,.3,.2,.55,8.55,2.85,INK,{r:[0,.3,.2]}).box(.55,.3,.2,-.55,8.55,2.85,INK,{r:[0,-.3,-.2]}).box(.24,.2,.12,.55,8.52,2.98,DANGER,{glow:3}).box(.24,.2,.12,-.55,8.52,2.98,DANGER,{glow:3});for(let i=0;i<9;i++)k.cone(.26,1.7+(i%3)*.7,(i-4)*.28,6.7-(i%2)*.2,2.6-Math.abs(i-4)*.12,i%2?0xe8f8fa:B,{r:[Math.PI,0,0]},5);
+    for(const s of[1,-1])k.tube([[s*.9,9.2,1.4],[s*2.2,10.8,1],[s*2.9,12.8,1.4]],.34,.08,0xe8f8fa,{glow:.25},5).tube([[s*2.2,10.8,1],[s*3.6,11.2,1.8]],.22,.05,0xe8f8fa,{glow:.25},5);mk(k,b);
+    const arm=(s,big)=>{const h=new T3.Group();h.position.set(s*3.5,7.4,0);b.add(h);const q=new Kit().ico(1,s*.3,-1.4,.3,A,{s:[1,1.9,1],j:.16},1).ico(1,s*.4,-3.8,1.1,C,{s:[1.15,1.7,1.2],j:.16},1).ico(1,s*.4,-5.4,1.8,B,{s:[1.5,1.1,1.5],j:.2},1);for(let i=0;i<4;i++)q.cone(.32,1.5,s*.4+(i-1.5)*.7,-6.2,2.4,0xe8f8fa,{r:[Math.PI-.5,0,0]},4);if(big)q.tube([[s*.4,-5.4,1],[s*.4,-5.8,4],[s*.4,-5,7.4]],.45,.8,R0,{},7).ico(1.7,s*.4,-4.8,8,C,{j:.3},1).ico(.9,s*.4,-3.6,7.8,M,{j:.3},1);mk(q,h);return h};
+    g.arm=arm(-1,true);g.armL=arm(1,false);return g},
   night(mat){const g=new T3.Group(),mk=(k,p=g)=>{const m=new T3.Mesh(k.build(),mat);m.castShadow=true;p.add(m);return m};
     const c=new T3.Group();g.add(c);g.mask=c;let k=new Kit();k.ico(1,0,0,0,BONE,{s:[3.4,4.6,1.8],j:.05},2).box(1.7,.8,.6,1.35,.7,1.5,INK,{r:[0,0,.25]}).box(1.7,.8,.6,-1.35,.7,1.5,INK,{r:[0,0,-.25]}).ico(.34,1.3,.7,1.9,DANGER,{glow:4}).ico(.34,-1.3,.7,1.9,DANGER,{glow:4}).box(.35,2.2,.5,0,-1,1.75,INK2).box(2,.18,.5,0,-2.9,1.35,INK);
     for(const s of[1,-1])k.tube([[s*1.6,3.6,0],[s*4,6.5,-.6],[s*6.8,8,0],[s*8,11,1]],.5,.1,INK,{},6).tube([[s*4,6.5,-.6],[s*3.8,10,.4]],.3,.08,INK).tube([[s*6.8,8,0],[s*10,8.5,1]],.3,.08,INK);mk(k,c);

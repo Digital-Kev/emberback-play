@@ -1,13 +1,14 @@
 // Input, loop and game flow.
 const keys=new Set(),inp={x:0,z:0,dash:false},inp2={x:0,z:0,dash:false},touch={id:null,x:0,y:0,dx:0,dz:0};let useTouch=matchMedia('(pointer:coarse)').matches,padPrev=[[],[]],padAt=-1e9;
 const Game={
-  start(b,b2,level,oaths,day){Snd.init();R.cine=null;UI.clear();newRun(b,false,b2,day?day.seed:null,level,oaths,day&&day.key,day?[]:[b,b2].map(k=>k?Mastery.kit(k):{}));R.reset();UI.play();keys.clear();Game.open(b2?'One guards the beast. One brings the wood':'Stay in the light. Keep the fire fed')},
+  start(b,b2,level,oaths,day,mount){Snd.init();R.cine=null;UI.clear();newRun(b,false,b2,day?day.seed:null,level,oaths,day&&day.key,day?[]:[b,b2].map(k=>k?Mastery.kit(k):{}),mount);Tales.begin();R.reset();UI.play();keys.clear();Game.open(b2?'One guards the beast. One brings the wood':'Stay in the light. Keep the fire fed')},
   // full: 0 none, 1 short, 2 the whole opening
   open(line,full=Cine.on?Cine.first()?2:1:0){const card=()=>UI.card(REGIONS[0].name,line,4);full?Cine.open(full===2,card):card()},
   title(){UI.clear();newRun('hunter',true);S.b.x=40;S.b.fuel=95;S.saved=FOLK.slice(0,12).map((name,i)=>({name,role:Object.keys(TRADES)[i%6]}));R.reset();
     R.cine={t:0,dur:1e9,snap:true,ease:0,fn(t,e,l){const por=innerWidth/innerHeight<1,a=1.12+Math.sin(t*.05)*.22,r=por?44:33;e.set(S.b.x+Math.cos(a)*r,por?9:6.5+Math.sin(t*.09)*1.5,S.b.z+Math.sin(a)*r);const f=por?0:7.5;l.set(S.b.x+Math.sin(a)*f+1,por?1:6.2,S.b.z-Math.cos(a)*f)}};UI.title()},
   // the hero and the oath are given, and the difficulty is always normal
-  daily(){const d=Daily.begin();Game.start(d.bearer,null,'normal',[d.oath],d)},
+  // key: another day, from a friend's link. It has no effect on today's best
+  daily(key){const d=Daily.begin(key);Game.start(d.bearer,null,'normal',[d.oath],d);S.shared=!!key&&key!==Daily.today()},
   resume(slot){Snd.init();if(!Run.load(slot))return Game.title();R.cine=null;UI.clear();R.reset();UI.play();UI.region(S.region);keys.clear()},
   draftNext(){const relic=S.relic>0;if(!relic&&S.pend<=0){S.mode='play';UI.play();if(S.net){Net.sign('play');if(Net.idle)Game.pause(true)}return}S.mode='draft';S.isRelic=relic;Snd.level();if(S.co){S.cur=0;const a=draft(relic);S.cur=1;const b=draft(relic,a);S.cur=0;if(S.net)Net.dealOut(a,b,relic);else UI.draft(a,relic,b)}else UI.draft(draft(relic),relic)},
   chooseBoth(l){if(S.mode!=='draft')return;Net.record(()=>l.forEach((c,i)=>{S.cur=i;take(c);FX.ring(S.p.x,S.p.z,7,.5,PCOL[i],.15)}));S.cur=0;if(S.isRelic)S.relic--;else S.pend--;Game.draftNext()},
@@ -16,13 +17,15 @@ const Game={
   road(i){if(S.mode!=='fork')return;Snd.ui();if(S.net==='guest')return Net.road(i);takeRoad(i);const show=Cine.want('land '+S.region);if(S.net)Net.took(i,show);S.mode='play';Run.save();UI.play();if(show)return Cine.arrive(show);UI.region(S.region);FX.flash('#eaf6f4',.9);Snd.horn();for(const p of S.ps)p.inv=Math.max(p.inv,1);if(S.net&&Net.idle)Game.pause(true)},
   pause(on,who=0){if(S.net&&!Net.askPause(on,who))return;if(on&&S.mode==='play'&&!S.demo){S.mode='pause';UI.pause(!S.net?'':who?'Player 2 paused the journey.':'You paused the journey for both of you.');keys.clear();if(S.net)Net.sign('pause',who)}else if(!on&&S.mode==='pause'){S.mode='play';UI.play();if(S.net)Net.sign('play')}},
   endless(){S.endless=true;S.wonK=S.kills;S.dawn=0;S.mode='play';for(const p of S.ps){p.down=0;p.inv=3;p.hp=p.max;p.x=S.b.x+6;p.z=S.b.z+9+S.ps.indexOf(p)*3;p.wp=(p.wp||0)+1;p.nt=null}S.b.hp=S.b.max;S.elite=20;S.cap=300;S.nextBoss=S.b.x+170;S.endN=0;R.cine=null;UI.play();UI.card('Endless night','It was only the first morning',4);if(S.net)Net.endless()},
+  // the fifth land, after the dawn
+  thaw(){if(!S.won||S.thaw||S.endless||S.daily||!META.thaw&&S.level!=='hard')return;UI.clear();enterThaw();UI.play();UI.region(4);FX.flash('#fff6dc',.9);Snd.horn();if(S.net)Net.thaw()},
   roar(){if(S.net)Net.roar();else doRoar()},
 };
-addEventListener('keydown',e=>{if(/^(Arrow|Key[WASD])/.test(e.code))useTouch=false;if(/^(Arrow|Space|Slash)/.test(e.code)&&!/INPUT/.test(e.target.tagName)&&!(e.target.tagName==='BUTTON'&&(S.mode!=='play'||S.demo)))e.preventDefault();if(e.repeat)return;keys.add(e.code);
+addEventListener('keydown',e=>{if(Keys.grab){e.preventDefault();if(!e.repeat)UI.keyTook(Keys.take(e.code));return}if(/^(Arrow|Key[WASD])/.test(e.code))useTouch=false;if(/^(Arrow|Space|Slash)/.test(e.code)&&!/INPUT/.test(e.target.tagName)&&!(e.target.tagName==='BUTTON'&&(S.mode!=='play'||S.demo)))e.preventDefault();if(e.repeat)return;keys.add(e.code);
   if(Photo.on){if(/^(Escape|KeyP)$/.test(e.code))Photo.close();return}if(Cine.busy){if(/^(Escape|KeyP)$/.test(e.code))Cine.skip();return}
   if(Book.on&&/^Arrow(Left|Right)$/.test(e.code))return Book.turn(e.code==='ArrowLeft'?-1:1);
-  if(e.code==='Escape'||e.code==='KeyP'){if(UI.back())return;if(S.mode==='pause')Game.pause(false);else Game.pause(true)}
-  if(S.mode==='play'){if(shared()&&/^(Enter|NumpadEnter|ShiftRight|Numpad0)$/.test(e.code)){e.preventDefault();inp2.dash=true}else if(e.code==='Space'||e.code.startsWith('Shift'))inp.dash=true;if(e.code==='KeyE'||e.code==='KeyQ'||shared()&&/^(Slash|NumpadDecimal)$/.test(e.code))Game.roar()}
+  if(e.code==='Escape'||Keys.is('pause',e.code)){if(UI.back())return;if(S.mode==='pause')Game.pause(false);else Game.pause(true)}
+  if(S.mode==='play'){if(shared()&&/^(Enter|NumpadEnter|ShiftRight|Numpad0)$/.test(e.code)){e.preventDefault();inp2.dash=true}else if(Keys.is('dash',e.code)){if(e.target.tagName!=='BUTTON')e.preventDefault();inp.dash=true}if(Keys.is('roar',e.code)||shared()&&/^(Slash|NumpadDecimal)$/.test(e.code))Game.roar()}
   if(S.mode==='draft'&&shared()){const a=['Digit1','Digit2','Digit3'].indexOf(e.code),b=['Digit8','Digit9','Digit0','Numpad1','Numpad2','Numpad3'].indexOf(e.code);if(a>=0)UI.pick(a,0);if(b>=0)UI.pick(b%3,1)}
   else if(S.mode==='draft'||S.mode==='fork'){const n=['Digit1','Digit2','Digit3','Numpad1','Numpad2','Numpad3'].indexOf(e.code);if(n>=0)UI.pick(n%3)}});
 addEventListener('keyup',e=>keys.delete(e.code));
@@ -31,13 +34,13 @@ $('bPause').onclick=()=>Game.pause(true);
 $('bDash').onpointerdown=e=>{e.preventDefault();inp.dash=true};$('bRoar').onpointerdown=e=>{e.preventDefault();Game.roar()};
 const st=$('stick');
 addEventListener('pointerdown',e=>{useTouch=e.pointerType!=='mouse'},true);
-$('gl').addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'||S.mode!=='play'||touch.id!==null)return;touch.id=e.pointerId;touch.x=e.clientX;touch.y=e.clientY;touch.dx=touch.dz=0;st.style.cssText=`display:block;left:${e.clientX}px;top:${e.clientY}px`;$('gl').setPointerCapture(e.pointerId)});
+$('gl').addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'||S.mode!=='play'||touch.id!==null)return;touch.id=e.pointerId;touch.x=e.clientX;touch.y=e.clientY;touch.dx=touch.dz=0;st.style.cssText=`display:block;left:${e.clientX/Look.big}px;top:${e.clientY/Look.big}px`;$('gl').setPointerCapture(e.pointerId)});
 $('gl').addEventListener('pointermove',e=>{if(e.pointerId!==touch.id)return;const x=(e.clientX-touch.x)/48,y=(e.clientY-touch.y)/48,l=Math.max(1,hyp(x,y));touch.dx=x/l;touch.dz=y/l;st.firstElementChild.style.transform=`translate(${touch.dx*40}px,${touch.dz*40}px)`});
 for(const n of['pointerup','pointercancel'])$('gl').addEventListener(n,e=>{if(e.pointerId===touch.id){touch.id=null;touch.dx=touch.dz=0;st.style.display='none'}});
 const axis=(a,b)=>(b.some(k=>keys.has(k))?1:0)-(a.some(k=>keys.has(k))?1:0);
 function readInput(){
-  const co=shared(),ar=k=>co?[]:[k];
-  inp.x=axis(['KeyA',...ar('ArrowLeft')],['KeyD',...ar('ArrowRight')])+touch.dx;inp.z=axis(['KeyW',...ar('ArrowUp')],['KeyS',...ar('ArrowDown')])+touch.dz;
+  const co=shared();
+  inp.x=axis(Keys.list('left'),Keys.list('right'))+touch.dx;inp.z=axis(Keys.list('up'),Keys.list('down'))+touch.dz;
   inp2.x=co?axis(['ArrowLeft'],['ArrowRight']):0;inp2.z=co?axis(['ArrowUp'],['ArrowDown']):0;
   // one gamepad in co-op belongs to player 2; with two, the first is player 1
   const pads=[...(navigator.getGamepads?.()||[])].filter(Boolean).slice(0,co?2:1);
@@ -78,5 +81,6 @@ function mood(){
 function loop(t){requestAnimationFrame(loop);const raw=(t-lastT)/1000;lastT=t;if(raw<=0)return;const dt=Math.min(raw,1/24);
   if(raw<.2&&S.mode==='play'&&!S.demo){frames++;slow+=raw;if(frames>=240){if(slow/frames>1/36&&OPT.quality>=1&&!document.hidden){OPT.quality=.5;R.size();UI.say('Detail lowered to keep things smooth')}frames=0;slow=0}}
   tick(dt)}
-window.EB={get S(){return S},Studio,Book,School,Deeds,Net,Dbg,Cine,Voice,Photo,Game,Run,Daily,Fate,R,FX,UI,step,tick,startBoss,foe,F,World,take,hurtP,META,OPT};
-Game.title();requestAnimationFrame(loop);if(/^#join-[a-z]{5}$/i.test(location.hash)){Net.view='home';UI.online(location.hash.slice(6).toUpperCase())}document.fonts?.ready.then(()=>{$('load').style.opacity=0;setTimeout(()=>$('load').remove(),900)});
+window.EB={get S(){return S},Studio,Book,School,Deeds,Net,Dbg,Cine,Voice,Photo,Card,Tales,Keys,Look,Game,Run,Daily,Fate,R,FX,UI,step,tick,startBoss,foe,F,World,take,hurtP,META,OPT};
+Look.apply();addEventListener('resize',()=>Look.apply());Game.title();requestAnimationFrame(loop);if(/^#join-[a-z]{5}$/i.test(location.hash)){Net.view='home';UI.online(location.hash.slice(6).toUpperCase())}
+{const m=/^#daily-(\d{8})$/.exec(location.hash);if(m){UI.daily(Daily.valid(+m[1])?+m[1]:0);history.replaceState(null,'',location.pathname+location.search)}}document.fonts?.ready.then(()=>{$('load').style.opacity=0;setTimeout(()=>$('load').remove(),900)});
