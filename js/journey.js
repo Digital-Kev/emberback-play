@@ -1,19 +1,19 @@
 // Saved runs, the opening lessons, and the deeds that unlock heroes.
-const RUNKEYS=['seed','bearer','t','kills','bank','saved','lost','routes','seenRoutes','pas','bb','region','bossDone','roar','dmgBy','revive','bonus','pend','relic','hushed','level','oaths','daily','relicN','ways','steed','tale','friend','fed','roars','log','path','thaw','thawed','won','wonT','wonK','paid','cin','counted'];
+const RUNKEYS=['week','seed','bearer','t','kills','bank','saved','lost','routes','seenRoutes','pas','bb','region','bossDone','roar','dmgBy','revive','bonus','pend','relic','hushed','level','oaths','daily','relicN','ways','steed','tale','friend','fed','roars','log','path','thaw','thawed','won','wonT','wonK','paid','cin','counted'];
 const Run={
-  // the daily journey is kept apart, so it never replaces the main one
-  get slot(){return S&&S.daily?'daily':'run'},
+  // the daily journey and the weekly challenge are kept apart, so they never replace the main one
+  get slot(){return S&&S.week?'weekly':S&&S.daily?'daily':'run'},
   // a shared journey from another day is not kept
-  save(){if(S.daily&&S.daily!==Daily.today())return;S.cur=0;const o={v:1,p:{},b:{},w:{},items:[]};for(const k of RUNKEYS)o[k]=S[k];for(const k of['hp','max','logs','lvl','xp','next','tal','gold'])o.p[k]=S.p[k];for(const k of['x','hp','max','fuel'])o.b[k]=S.b[k];
-    for(const k in S.w)o.w[k]={l:S.w[k].l,evo:S.w[k].evo};if(S.co){const q=S.ps[1];o.p2={bearer:q.bearer,pas:q.pas,hp:q.down>0?q.max*.5:q.hp,max:q.max,logs:q.logs,tal:q.tal,gold:q.gold,w:Object.fromEntries(Object.entries(q.w).map(([k,w])=>[k,{l:w.l,evo:w.evo}]))}}for(const i of S.items)if(i.k==='gem')o.bank+=i.v;else o.items.push({k:i.k,x:i.x,z:i.z,t:0});Store.set(Run.slot,o)},
+  save(){if(S.daily&&S.daily!==Cal().today())return;S.cur=0;const o={v:1,p:{},b:{},w:{},items:[]};for(const k of RUNKEYS)o[k]=S[k];for(const k of['hp','max','logs','lvl','xp','next','tal','gold'])o.p[k]=S.p[k];for(const k of['x','hp','max','fuel'])o.b[k]=S.b[k];
+    for(const k in S.w)o.w[k]={l:S.w[k].l,evo:S.w[k].evo};o.bond=Object.keys(S.bond);if(S.co){const q=S.ps[1];o.p2={bond:Object.keys(q.bond),bearer:q.bearer,pas:q.pas,hp:q.down>0?q.max*.5:q.hp,max:q.max,logs:q.logs,tal:q.tal,gold:q.gold,w:Object.fromEntries(Object.entries(q.w).map(([k,w])=>[k,{l:w.l,evo:w.evo}]))}}for(const i of S.items)if(i.k==='gem')o.bank+=i.v;else o.items.push({k:i.k,x:i.x,z:i.z,t:0});Store.set(Run.slot,o)},
   // the name of the land or road a save stands in
   where:o=>o.thaw?REGIONS[4].name:ROUTES[o.routes[o.region].id].name,
-  peek(slot='run'){const o=Store.get(slot,null);return o&&o.v===1&&BEARERS[o.bearer]&&(!o.p2||BEARERS[o.p2.bearer])&&REGIONS[o.region]&&o.region>0&&(o.thaw?o.region===4:o.region<4&&(o.routes||[])[o.region])&&(o.routes||[]).every(r=>!r||ROUTES[r.id])&&(slot!=='daily'||o.daily===Daily.today())?o:null},
+  peek(slot='run'){const o=Store.get(slot,null);return o&&o.v===1&&BEARERS[o.bearer]&&(!o.p2||BEARERS[o.p2.bearer])&&REGIONS[o.region]&&o.region>0&&(o.thaw?o.region===4:o.region<4&&(o.routes||[])[o.region])&&(o.routes||[]).every(r=>!r||ROUTES[r.id])&&(slot!=='daily'||o.daily===Daily.today())&&(slot!=='weekly'||o.daily===Weekly.today()&&Object.hasOwn(WEEKS,o.week||''))?o:null},
   // only the journey that wrote the save may end it
   end(){const o=Store.get(Run.slot,null);if(o&&S&&o.seed===S.seed)Store.set(Run.slot,null)},
-  load(slot='run'){const o=Run.peek(slot);if(!o)return false;o.oaths=Object.keys(OATHS).filter(k=>Array.isArray(o.oaths)&&o.oaths.includes(k));o.daily=slot==='daily'?o.daily:null;newRun(o.bearer,false,o.p2&&o.p2.bearer,null,o.level,o.oaths,o.daily,[],o.steed);for(const k of RUNKEYS)if(o[k]!==undefined)S[k]=o[k];if(!Object.hasOwn(STEEDS,S.steed))S.steed='ember';S.road=Wayside.plan(S.seed);if(!LEVELS[S.level])S.level='normal';S.log=Report.clean(S.log);if(!Object.hasOwn(PATHS,S.path))S.path='';Object.assign(S.p,o.p);Object.assign(S.b,o.b);
-    S.w={};for(const k in o.w)S.w[k]={l:o.w[k].l,evo:o.w[k].evo,cd:.3};S.items=o.items;rnd=mulberry(o.seed+o.region*977);World.cache.clear();recrew();
-    S.b.z=pathZ(S.b.x);S.p.x=S.b.x+4;S.p.z=S.b.z+10;S.p.inv=2;if(o.p2){const q=S.ps[1];Object.assign(q,o.p2);q.w={};for(const k in o.p2.w)q.w[k]={...o.p2.w[k],cd:.3};q.x=S.b.x-2;q.z=S.b.z+12;q.inv=2}S.elite=50*mod('eliteT');S.swarmT=30;S.eventT=8;S.stormT=60*mod('stormT');S.coach=false;if(S.thaw)Object.assign(S,{stormT:1e9,elite:45,swarmT:25,eventT:10,thawed:false});return true},
+  load(slot='run'){const o=Run.peek(slot);if(!o)return false;o.oaths=Object.keys(OATHS).filter(k=>Array.isArray(o.oaths)&&o.oaths.includes(k));o.daily=slot==='run'?null:o.daily;o.week=slot==='weekly'?o.week:'';newRun(o.bearer,false,o.p2&&o.p2.bearer,null,o.level,o.oaths,o.daily,[],o.steed,o.week);for(const k of RUNKEYS)if(o[k]!==undefined)S[k]=o[k];if(!Object.hasOwn(STEEDS,S.steed))S.steed='ember';S.road=Wayside.plan(S.seed);if(!LEVELS[S.level])S.level='normal';S.log=Report.clean(S.log);if(!Object.hasOwn(PATHS,S.path))S.path='';Object.assign(S.p,o.p);Object.assign(S.b,o.b);
+    S.w={};for(const k in o.w)S.w[k]={l:o.w[k].l,evo:o.w[k].evo,cd:.3};const tied=l=>Object.fromEntries((Array.isArray(l)?l:[]).filter(k=>Object.hasOwn(BONDS,k)).map(k=>[k,{cd:1}]));S.bond=tied(o.bond);S.items=o.items;rnd=mulberry(o.seed+o.region*977);World.cache.clear();recrew();
+    S.b.z=pathZ(S.b.x);S.p.x=S.b.x+4;S.p.z=S.b.z+10;S.p.inv=2;if(o.p2){const q=S.ps[1];Object.assign(q,o.p2);q.bond=tied(o.p2.bond);q.w={};for(const k in o.p2.w)q.w[k]={...o.p2.w[k],cd:.3};q.x=S.b.x-2;q.z=S.b.z+12;q.inv=2}S.elite=50*mod('eliteT');S.swarmT=30;S.eventT=8;S.stormT=60*mod('stormT');S.coach=false;if(S.thaw)Object.assign(S,{stormT:1e9,elite:45,swarmT:25,eventT:10,thawed:false});return true},
 };
 // Lessons appear one at a time, when they matter, and are never repeated once learned.
 const LESSONS=[
@@ -86,6 +86,8 @@ const Mastery={
   // once for each journey, for the heroes played on this computer
   earn(){const n=Mastery.worth(),l=S.net?[S.ps[S.me].bearer]:[...new Set(S.ps.map(p=>p.bearer))];return n?l.map(id=>{const from=Mastery.points(id);META.mastery[id]=from+n;return{id,n,from,to:from+n}}):[]},
 };
+// which calendar this journey belongs to
+const Cal=()=>S.week?Weekly:Daily;
 // One journey a day, the same for everyone whose calendar shows that date. Nothing is fetched: the date decides it all.
 const Daily={
   today(d=new Date()){return d.getFullYear()*1e4+(d.getMonth()+1)*100+d.getDate()},
@@ -105,4 +107,21 @@ const Daily={
   // true if this is the best of the day
   finish(score){const o=META.daily;if(!o||o.day!==S.daily||score<=o.score)return false;Object.assign(o,{score,won:!!S.won,at:S.region});return true},
   text(o){const d=Daily.of(o.day),n=o.won?4:o.at;return`Emberback daily journey, ${Daily.name(o.day,1)}\n${BEARERS[d.bearer].name}, oath of ${OATHS[d.oath].name}\n${'\u{1F525}'.repeat(n)}${'\u2B1B'.repeat(4-n)} ${o.won?'Reached the dawn':'Reached '+REGIONS[o.at].name.replace(/^The/,'the')}\nScore ${o.score.toLocaleString('en-GB')}\n${SITE}#daily-${o.day}`},
+};
+// One challenge a week, from Monday to Sunday by the player's own calendar, the same for everyone. Its key is the Monday.
+const Weekly={
+  key:n=>{const d=new Date(n*864e5);return d.getUTCFullYear()*1e4+(d.getUTCMonth()+1)*100+d.getUTCDate()},
+  // the first day of 1970 was a Thursday
+  monday:k=>{const n=Daily.days(k);return Weekly.key(n-(n+3)%7)},
+  today:()=>Weekly.monday(Daily.today()),
+  // the rule, the hero and the beast take turns, each at its own pace
+  of(key){const n=(Daily.days(key)+3)/7,turn=(l,s)=>{const c=Math.floor(n/l.length),a=Daily.mix(l,c*7919+s),b=Daily.mix(l,(c-1)*7919+s);if(a[0]===b.at(-1))[a[0],a[1]]=[a[1],a[0]];return a[n%l.length]};
+    return{key,seed:Math.imul(n,69621)>>>1,week:turn(Object.keys(WEEKS),31),bearer:turn(Object.keys(BEARERS),47),steed:turn(Object.keys(STEEDS),59)}},
+  roads:(key,region)=>Daily.mix(Object.keys(ROUTES),Weekly.of(key).seed+77).slice(region*2,region*2+2),
+  name(key,year){return`${Daily.name(key)} to ${Daily.name(Weekly.key(Daily.days(key)+6),year)}`},
+  get mine(){const o=META.weekly;return o&&o.day===Weekly.today()?o:null},
+  valid:k=>Daily.valid(k)&&Weekly.monday(k)===k,
+  begin(key){if(key&&key!==Weekly.today())return Weekly.of(key);const d=Weekly.of(Weekly.today()),o=Weekly.mine||{day:d.key,tries:0,score:0,at:0,won:false};o.tries++;META.weekly=o;Store.set('meta',META);Store.set('weekly',null);return d},
+  finish(score){const o=META.weekly;if(!o||o.day!==S.daily||score<=o.score)return false;Object.assign(o,{score,won:!!S.won,at:S.region});return true},
+  text(o){const d=Weekly.of(o.day),n=o.won?4:o.at;return`Emberback weekly challenge, ${Weekly.name(o.day,1)}\n${WEEKS[d.week].name}: ${WEEKS[d.week].desc}\n${BEARERS[d.bearer].name} with ${STEEDS[d.steed].name}\n${'\u{1F525}'.repeat(n)}${'\u2B1B'.repeat(4-n)} ${o.won?'Reached the dawn':'Reached '+REGIONS[o.at].name.replace(/^The/,'the')}\nScore ${o.score.toLocaleString('en-GB')}\n${SITE}#week-${o.day}`},
 };

@@ -14,19 +14,20 @@ const World={
     this.cache.set(key,out);return out},
   near(x,z,rad,cb){for(let i=Math.floor((x-rad)/CH);i<=Math.floor((x+rad)/CH);i++)for(let j=Math.floor((z-rad)/CH);j<=Math.floor((z+rad)/CH);j++)for(const p of this.chunk(i,j))if(!p.gone&&hyp(p.x-x,p.z-z)<rad)cb(p)},
 };
-function newRun(bearer='hunter',demo=false,bearer2=null,seed0=null,level='normal',oaths=[],daily=null,kits=[],mount0){
+function newRun(bearer='hunter',demo=false,bearer2=null,seed0=null,level='normal',oaths=[],daily=null,kits=[],mount0,week=''){
   World.cache.clear();FX.clear();
-  oaths=Object.keys(OATHS).filter(o=>oaths.includes(o));const mount=!daily&&Object.hasOwn(STEEDS,mount0||'')?mount0:'ember';
-  // the daily journey sets keepsakes aside, so everyone starts equal
+  oaths=Object.keys(OATHS).filter(o=>oaths.includes(o));const mount=(!daily||week)&&Object.hasOwn(STEEDS,mount0||'')?mount0:'ember';
+  // the daily journey and the weekly challenge set keepsakes aside, so everyone starts equal
   const k=daily?{}:META.keeps,frail=oaths.includes('frail')?OATHS.frail.health:1,seed=seed0??((Math.random()*1e9)|0);rnd=mulberry(seed);
-  S=seat({seed,demo,oaths,daily,steed:mount,relicN:0,level:LEVELS[level]?level:'normal',harm:{p:{},b:{}},log:Report.blank(),path:'',why:'',co:!!bearer2,cur:0,me:0,net:null,felled:null,ps:[mkPlayer(bearer,6,14,k,frail,kits[0])],road:demo?[]:Wayside.plan(seed),way:null,ways:[],curse:0,mode:'play',t:0,kills:0,bank:0,en:[],pr:[],es:[],items:[],hz:[],fires:[],folk:[],saved:[],lost:[],crew:{},crewT:9,routes:[],seenRoutes:[],fork:null,thrown:2,heat:0,alert:null,bb:{},pend:0,relic:0,region:0,boss:null,bossDone:0,roar:0,rw:null,spawnA:0,eventT:22,elite:75,swarmT:50,dawn:0,storm:0,stormT:95,chain:0,chainT:0,noFuel:0,dmgBy:{},land:newLand(),coach:!demo&&Coach.on,moved:0,gems:0,fed:0,dashes:0,roars:0,pathT:3,dashB:0,drumT:0,beatT:0,revive:(k.second||0)+(LEVELS[level]||LEVELS.normal).chances,endless:false,won:false,
+  S=seat({seed,demo,oaths,daily,week,steed:mount,relicN:0,level:LEVELS[level]?level:'normal',harm:{p:{},b:{}},log:Report.blank(),path:'',why:'',co:!!bearer2,cur:0,me:0,net:null,felled:null,ps:[mkPlayer(bearer,6,14,k,frail,kits[0])],road:demo?[]:Wayside.plan(seed),way:null,ways:[],curse:0,mode:'play',t:0,kills:0,bank:0,en:[],pr:[],es:[],items:[],hz:[],fires:[],folk:[],saved:[],lost:[],crew:{},crewT:9,routes:[],seenRoutes:[],fork:null,thrown:2,heat:0,alert:null,bb:{},pend:0,relic:0,region:0,boss:null,bossDone:0,roar:0,rw:null,spawnA:0,eventT:22,elite:75,swarmT:50,dawn:0,storm:0,stormT:95,chain:0,chainT:0,noFuel:0,dmgBy:{},land:newLand(),coach:!demo&&Coach.on,moved:0,gems:0,fed:0,dashes:0,roars:0,pathT:3,dashB:0,drumT:0,beatT:0,revive:(k.second||0)+(LEVELS[level]||LEVELS.normal).chances,endless:false,won:false,
     b:{x:0,z:0,hp:Math.round((1300+(k.salt||0)*100)*STEEDS[mount].hp*(oaths.includes('wound')?OATHS.wound.beast:1)),fuel:88,ph:0,spd:0,yaw:Math.PI/2,roarT:0,shotT:1,mortT:2,hurtT:0,feet:[0,0,0,0]}});S.p.z=pathZ(6)+9;if(bearer2)S.ps.push(mkPlayer(bearer2,1,S.p.z+3,k,frail,kits[1]));
-  S.b.max=S.b.hp;
+  S.b.max=S.b.hp;if(week==='twins'){const B=BONDS[Bonds.of(BEARERS[bearer].weapon)];S.w={[B.a]:{l:3,cd:.3,evo:false},[B.b]:{l:3,cd:.6,evo:false}}}
+  S.elite*=wk('eliteT');S.stormT*=wk('stormT');
   return S;
 }
 const mins=()=>S.t/60;
-// what the current road changes
-const mod=k=>{const r=!S.endless&&S.routes[S.region];return r&&ROUTES[r.id][k]||1};
+// what the current road and the week's rule change
+const mod=k=>{const r=!S.endless&&S.routes[S.region];return(r&&ROUTES[r.id][k]||1)*wk(k)};
 // what the chosen difficulty changes
 const rule=k=>LEVELS[S.level][k];
 const sworn=k=>S.oaths.includes(k),slotW=()=>sworn('few')?OATHS.few.slots:SLOTW;
@@ -35,15 +36,15 @@ const keepsake=k=>S.daily?0:META.keeps[k]||0;
 const payFor=(level,oaths)=>LEVELS[level].pay*oaths.reduce((s,k)=>s+OATHS[k].pay,1);
 function recrew(){S.crew={};for(const f of S.saved)S.crew[f.role]=(S.crew[f.role]||0)+1}
 const stat={
-  dmg:()=>(1+(S.pas.might||0)*.12)*(1+(S.crew.smith||0)*.05)*(1+keepsake('whet')*.05)*(S.p.tal==='lamp2'&&!S.p.cold?1.12:1)*(S.p.tal==='keeper1'?1+S.saved.length*.015:1),
+  dmg:()=>wk('hit')*(1+(S.pas.might||0)*.12)*(1+(S.crew.smith||0)*.05)*(1+keepsake('whet')*.05)*(S.p.tal==='lamp2'&&!S.p.cold?1.12:1)*(S.p.tal==='keeper1'?1+S.saved.length*.015:1),
   cd:()=>1/(1+(S.pas.haste||0)*.08),
   area:()=>1+(S.pas.reach||0)*.1,
-  spd:()=>(S.beatT>0?1.14:1)*(S.p.wade?.5:1)*8.1*grown('step')*BEARERS[S.bearer].spd*(1+(S.pas.swift||0)*.07),
+  spd:()=>(S.beatT>0?1.14:1)*(S.p.wade?.5:1)*8.1*grown('step')*wk('step')*BEARERS[S.bearer].spd*(1+(S.pas.swift||0)*.07),
   mag:()=>4.4*(1+(S.crew.scout||0)*.2)*(1+(S.pas.stone||0)*.35)*(S.p.tal==='seer1'?1.4:1),
   xp:()=>(BEARERS[S.bearer].xp||1)*steed().xp*mod('xp')*(1+(S.crew.scout||0)*.08)*(1+(S.pas.stone||0)*.06)*(1+keepsake('charm')*.05)*(S.curse>0?2:1),
   cap:()=>6+(S.pas.axe||0)*2,
-  log:()=>10*(1+(S.pas.axe||0)*.08)*(1+keepsake('tinder')*.06),
-  light:()=>(10+15*Math.pow(S.b.fuel/100,.8))*(1+(S.bb.deep||0)*.08)*(1-S.storm*.28)*(gifted('lamp1')?1.12:1)*grown('light'),
+  log:()=>10*wk('log')*(1+(S.pas.axe||0)*.08)*(1+keepsake('tinder')*.06),
+  light:()=>wk('light')*(10+15*Math.pow(S.b.fuel/100,.8))*(1+(S.bb.deep||0)*.08)*(1-S.storm*.28)*(gifted('lamp1')?1.12:1)*grown('light'),
 };
 // a hero whose courage fills the roar faster
 const rally=()=>{let k=1;for(const p of S.ps)k=Math.max(k,BEARERS[p.bearer].roar||1);return k*grown('roar')};
@@ -97,11 +98,11 @@ function fall(who){
 }
 // ---- foes ----
 function foe(k,x,z,elite){
-  if(S.en.length>=(S.cap||320))return null;const f=FOES[k],m=mins(),hs=(1+m*.26+Math.pow(m/5,2)*.8)*(S.endless?1+(S.t-S.wonT)/45:1)*(S.co?1.4:1)*rule('tough');
+  if(S.en.length>=(S.cap||320))return null;const f=FOES[k],m=mins(),hs=(1+m*.26+Math.pow(m/5,2)*.8)*(S.endless?1+(S.t-S.wonT)/45:1)*(S.co?1.4:1)*rule('tough')*wk('tough');
   const e={k,x,z,hp:f.hp*hs*(elite?14:1),r:f.r*(elite?1.7:1),spd:f.spd*(.9+rnd()*.2)*(elite?.9:1),dmg:f.dmg*(1+m*.09)*(elite?1.4:1),xp:f.xp,mass:f.mass*(elite?6:1),kx:0,kz:0,ph:rnd()*TAU,flash:0,atk:0,t:rnd()*3,st:0,yaw:0,ward:0,elite:!!elite,side:rnd()<.5?1:-1,scale:(elite?1.75:1)*(.92+rnd()*.16),stun:0,born:0};
   e.max=e.hp;S.en.push(e);return e;
 }
-function pick(){let s=0;const t=S.t,l=WAVES.filter(w=>t>=w[0]),x=!S.endless&&S.routes[S.region]&&ROUTES[S.routes[S.region].id].foes;if(x)for(const k in x)l.push([0,k,x[k]]);for(const w of l)s+=w[2];let r=rnd()*s;for(const w of l)if((r-=w[2])<=0)return F[w[1]];return 0}
+function pick(){let s=0;const t=S.t,l=WAVES.filter(w=>t>=w[0]),x=!S.endless&&S.routes[S.region]&&ROUTES[S.routes[S.region].id].foes;if(x)for(const k in x)l.push([0,k,x[k]]);if(S.week&&WEEKS[S.week].foes)for(const k in WEEKS[S.week].foes)l.push([0,k,WEEKS[S.week].foes[k]]);for(const w of l)s+=w[2];let r=rnd()*s;for(const w of l)if((r-=w[2])<=0)return F[w[1]];return 0}
 function ringPos(a=rnd()*TAU,d=36+rnd()*7){
   // apart on two screens: arrive around one player, but never on top of the other
   if(S.net){const p=S.ps[randP()];let x,z;for(let i=0;i<6;i++){x=p.x+Math.cos(a)*d*1.12;z=p.z+Math.sin(a)*d*(Math.sin(a)<0?1.1:.85);if(S.ps.every(q=>q===p||q.down>0||hyp(q.x-x,q.z-z)>27))break;a+=1.05}return[x,z]}
@@ -180,10 +181,12 @@ function weapons(dt){
         if(d>reach){const v=Math.min(s.spd*(h.tg?1:.8),d/dt);h.x+=dx/d*v*dt;h.z+=dz/d*v*dt;h.ph+=dt*v*1.4}h.yaw=Math.atan2(dx,dz);if(h.tg&&d<reach+.5&&h.cd<=0){h.cd=s.cd*cdm;hurt(h.tg,s.dmg,dx/d*5,dz/d*5,'hound');FX.burst(h.tg.x,1.3,h.tg.z,4,0xffc080,6,.4);if(rnd()<.3)h.tg=null}if(hyp(h.x-p.x,h.z-p.z)>34){h.x=p.x;h.z=p.z}}}
     else if(id==='trail'){p.trailT-=dt;if(p.moving&&p.trailT<=0){p.trailT=.17;S.fires.push({own:S.cur,x:p.x,z:p.z,r:s.r*ar,life:s.life,t:0,dmg:s.dmg})}}
   }
+  Bonds.fire(dt,ar,cdm);
 }
 function shots(dt){
   for(const b of S.pr){b.t+=dt;S.cur=b.own||0;
-    if(b.coal){b.y+=b.vy*dt;FX.p(b.x,b.y+.5,b.z,(Math.random()-.5)*2,2,(Math.random()-.5)*2,.5,1.3,0xff8a45,{b:2});if(b.y<H(b.x,b.z)+.4){b.dead=true;blast(b.x,b.z,b.blast,b.dmg,b.src,11);FX.shake(b.star?.22:.1);if(b.star)S.fires.push({own:b.own,x:b.x,z:b.z,r:b.blast*.8,life:3,t:0,dmg:b.dmg*.2})}continue}
+    if(b.bond){Bonds.fly(b,dt);continue}
+    if(b.coal){b.y+=b.vy*dt;FX.p(b.x,b.y+.5,b.z,(Math.random()-.5)*2,2,(Math.random()-.5)*2,.5,1.3,0xff8a45,{b:2});if(b.y<H(b.x,b.z)+.4){b.dead=true;blast(b.x,b.z,b.blast,b.dmg,b.src,11);FX.shake(b.star?.22:.1);if(b.star)S.fires.push({own:b.own,src:'coal',x:b.x,z:b.z,r:b.blast*.8,life:3,t:0,dmg:b.dmg*.2})}continue}
     if(b.arc){b.vy-=30*dt;b.y+=b.vy*dt;b.x+=b.vx*dt;b.z+=b.vz*dt;FX.p(b.x,b.y,b.z,0,1,0,.5,1.5,0xff8a45,{b:2});if(b.y<H(b.x,b.z)+.3){b.dead=true;blast(b.x,b.z,b.blast,b.dmg,b.src,12);FX.shake(.12)}continue}
     if(b.home&&!b.home.dead&&b.t<.7){const a=Math.atan2(b.home.x-b.x,b.home.z-b.z),k=Math.min(1,dt*9);b.vx=lerp(b.vx,Math.sin(a)*b.spd,k);b.vz=lerp(b.vz,Math.cos(a)*b.spd,k)}
     b.x+=b.vx*dt;b.z+=b.vz*dt;if(b.y>1.4)b.y=Math.max(1.4,b.y-dt*b.drop||0);
@@ -193,7 +196,7 @@ function shots(dt){
   }
   S.cur=0;
   for(const s of S.es){s.t+=dt;if(s.turn){const c=Math.cos(s.turn*dt),n=Math.sin(s.turn*dt),v=s.vx;s.vx=v*c-s.vz*n;s.vz=v*n+s.vz*c}s.x+=s.vx*dt;s.z+=s.vz*dt;if(s.t>s.life)s.dead=true;else eachP(p=>{if(!s.dead&&hyp(s.x-p.x,s.z-p.z)<s.r+.45&&hurtP(s.dmg,6,s.by))s.dead=true})}
-  for(const f of S.fires){f.t+=dt;S.cur=f.own||0;if((f.t*3|0)!==((f.t-dt)*3|0))near(f.x,f.z,f.r,e=>hurt(e,f.dmg*.75,0,0,'trail',true));if(f.t>f.life)f.dead=true;else if(Math.random()<dt*7*f.r)FX.p(f.x+(Math.random()-.5)*f.r*1.6,H(f.x,f.z)+.3,f.z+(Math.random()-.5)*f.r*1.6,0,2.5+Math.random()*2,0,.6,.7,0xff8a45,{b:2})}
+  for(const f of S.fires){f.t+=dt;S.cur=f.own||0;if((f.t*3|0)!==((f.t-dt)*3|0))near(f.x,f.z,f.r,e=>hurt(e,f.dmg*.75,0,0,f.src||'trail',true));if(f.t>f.life)f.dead=true;else if(Math.random()<dt*7*f.r)FX.p(f.x+(Math.random()-.5)*f.r*1.6,H(f.x,f.z)+.3,f.z+(Math.random()-.5)*f.r*1.6,0,2.5+Math.random()*2,0,.6,.7,0xff8a45,{b:2})}
   S.cur=0;if(S.fires.length>130)S.fires.splice(0,S.fires.length-130);
   for(const h of S.hz){h.t+=dt;
     if(h.k==='wave'){h.r=h.t*h.spd;eachP((p,i)=>{const d=hyp(p.x-h.x,p.z-h.z),k='did'+i;if(Math.abs(d-h.r)<.9&&!h[k]&&(p.dash>0||hurtP(h.dmg,8,h.by)))h[k]=true});if(h.r>h.max)h.dead=true;continue}
@@ -301,14 +304,14 @@ function alarm(dt){
 }
 // ---- the road splits after each of the first three bosses ----
 function openFork(){
-  const l=Object.keys(ROUTES).filter(k=>!S.seenRoutes.includes(k)),o=S.daily?Daily.roads(S.daily,S.region):[];while(o.length<2)o.push(l.splice(rnd()*l.length|0,1)[0]);
-  S.fork={t:8,opts:o};S.gale=false;S.stormT=60;UI.say('The road splits ahead');
+  const l=Object.keys(ROUTES).filter(k=>!S.seenRoutes.includes(k)),o=S.daily?Cal().roads(S.daily,S.region):[];while(o.length<2)o.push(l.splice(rnd()*l.length|0,1)[0]);
+  S.fork={t:8,opts:o};S.gale=false;S.stormT=60*wk('stormT');UI.say('The road splits ahead');
 }
 function takeRoad(i){
   const id=S.fork.opts[i],R0=ROUTES[id];S.region++;S.routes[S.region]={id,side:i?1:-1};S.seenRoutes.push(id);S.fork=null;Report.mark('road',id);
   // scenery ahead is rebuilt for the new road
   for(const k of[...World.cache.keys()])if(+k.split(',')[0]*CH>=S.region*REGION_LEN-1)World.cache.delete(k);
-  S.propDirty=true;S.p.tree=null;S.elite=50*(R0.eliteT||1);S.swarmT=30;S.eventT=8;S.stormT=R0.stormT?25:60;S.land=newLand();S.coach=false;S.way=null;S.curse=0;
+  S.propDirty=true;S.p.tree=null;S.elite=50*(R0.eliteT||1)*wk('eliteT');S.swarmT=30;S.eventT=8;S.stormT=(R0.stormT?25:60)*wk('stormT');S.land=newLand();S.coach=false;S.way=null;S.curse=0;
   if(R0.relic){const x=S.b.x+48;S.items.push({k:'chest',x,z:pathZ(x)+(i?1:-1)*19,t:0})}
 }
 const sweep=a=>{let j=0;for(let i=0;i<a.length;i++)if(!a[i].dead)a[j++]=a[i];a.length=j};
@@ -327,17 +330,19 @@ function draft(relic,ban){
   const o=[],add=(t,k,w)=>o.push({t,k,w});
   // in the daily journey the luck of each hand depends only on the day and the level
   const luck=S.daily?mulberry(S.seed+(relic?5e5+S.relicN++:S.ps[0].lvl-S.pend)*7919):rnd;
-  const wn=Object.keys(S.w).length,pn=Object.keys(S.pas).length;
+  const wn=Bonds.slots(),pn=Object.keys(S.pas).length;
   for(const k in WEAPONS){const w=S.w[k];if(w){if(w.l<MAXW)add('w',k,3);else if(!w.evo&&S.pas[WEAPONS[k].pair])add('evo',k,40)}else if(wn<slotW())add('w',k,S.ps[0].lvl<6?2.6:1.7)}
+  for(const k of Bonds.ready())add('bond',k,40);
   for(const k in PASSIVES){const l=S.pas[k];if(l?l<MAXP:pn<SLOTP)add('p',k,l?1.8:(Object.keys(S.w).some(w=>WEAPONS[w].pair===k)?2:1.1))}
   const bn=Object.keys(S.bb).length;for(const k in BEASTS){const l=S.bb[k]||0;if(ban&&ban.some(c=>c.t==='b'&&(c.k===k||(!l&&!S.bb[c.k]&&bn>=SLOTB-1))))continue;if(l?l<MAXB:bn<SLOTB)add('b',k,l?1.2:.85)}
   const r=[];while(r.length<3&&o.length){let s=0;for(const c of o)s+=c.w;let q=luck()*s,i=0;while((q-=o[i].w)>0&&i<o.length-1)i++;r.push(o.splice(i,1)[0])}
   const fill=[{t:'x',k:'heal'},{t:'x',k:'fuel'},{t:'x',k:'cinder'}];while(r.length<3)r.push(fill[r.length]);
-  for(const c of r)c.n=relic&&c.t!=='evo'&&c.t!=='x'?2:1;return r;
+  for(const c of r)c.n=relic&&!/^(evo|bond|x)$/.test(c.t)?2:1;return r;
 }
 function take(c){
   if(c.t==='w'){const w=S.w[c.k]||(S.w[c.k]={l:0,cd:.2,evo:false});w.l=Math.min(MAXW,w.l+c.n)}
   else if(c.t==='evo'){S.w[c.k].evo=true;Snd.evo();Snd.slam();FX.hit(.2);FX.shake(.45);FX.ring(S.p.x,S.p.z,16,.9,GOLD,.12);FX.burst(S.p.x,2,S.p.z,36,GOLD,12,.8);FX.flash('#ffe6b0',.5);UI.say(WEAPONS[c.k].evo)}
+  else if(c.t==='bond'){const B=BONDS[c.k];S.bond[c.k]={cd:1};if(!S.net||S.cur===S.me)Bonds.found(c.k);Snd.evo();Snd.horn();FX.hit(.25);FX.shake(.6);for(const r of[8,19])FX.ring(S.p.x,S.p.z,r,.5+r*.03,GOLD,.1);FX.burst(S.p.x,2,S.p.z,24,0xff8a40,13,.6);FX.flash('#ffe6b0',.3);UI.card(B.name,B.line,3.4)}
   else if(c.t==='p'){const o=S.pas[c.k]||0;S.pas[c.k]=Math.min(MAXP,o+c.n);if(c.k==='hide'){const d=(S.pas.hide-o)*20;S.p.max+=d;S.p.hp+=d}}
   else if(c.t==='b'){const o=S.bb[c.k]||0;S.bb[c.k]=Math.min(MAXB,o+c.n);if(c.k==='thick'){const d=(S.bb.thick-o)*200;S.b.max+=d;S.b.hp+=d}}
   else if(c.k==='heal'){if(!(S.p.down>0))S.p.hp=S.p.max}else if(c.k==='fuel')S.b.fuel=100;else S.bonus=(S.bonus||0)+15;

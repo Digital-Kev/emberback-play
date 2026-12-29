@@ -187,3 +187,17 @@ body:has(#screen:not(:empty)) #coach.step{visibility:hidden}
 /* what the beast becomes */
 .paths .deal .pic{width:min(100%,210px);background:#1d5163;border-radius:4px 22px 4px 22px;margin-bottom:12px}.paths .deal small{font-size:15px;font-weight:700;color:#8a2f25}
 @media(max-width:820px){.paths .deal button{grid-template-columns:92px 1fr}.paths .deal .pic{width:92px;grid-row:1/4;margin:0}.paths .deal small{margin:0}}
+/* weapon pairs */
+.deal .bond{background:#7d2a20;color:#fff}.deal .bond:hover,.deal .bond:focus-visible{background:#96352a}.deal .bond .ic,.mini .bond .ic{background:var(--gold);color:#3a1c18}.deal .bond em,.mini .bond em{color:var(--gold)}.deal .bond small,.mini .bond small{color:#ffe3c8;font-size:15px}.mini .bond{background:#7d2a20;color:#fff}.mini .bond small{display:block;margin-top:4px;font-size:14px;line-height:1.25}
+.deal small.pairs,.mini small.pairs{margin-top:6px;background:#f6cdbf;color:#6b1f16}.deal small.pairs.now,.mini small.pairs.now{background:#7d2a20;color:#fff}
+#kit div.bond,#kit2 div.bond{background:#a33627;color:#fff;box-shadow:0 0 0 2px var(--gold)}#kit div.tied,#kit2 div.tied{width:32px;height:32px;padding:6px;align-self:end}
+.recipe .pairs .ic,.ic.pairs{background:#a33627!important;color:#ffe3a8!important}.recipe .dark .ic,.ic.pairs.dark{background:#12303c!important;color:#2f5868!important}
+#bkview.shade{filter:brightness(.42) saturate(.25)}
+@media(max-width:820px){.deal .ic{grid-row:1/7}#kit div.tied{width:26px;height:26px;padding:4px}}
+@media(max-width:480px){#bkpage .recipe{gap:4px}}
+/* weekly challenge */
+.rule{display:flex;gap:18px;align-items:center;margin:16px 0;padding:16px 20px;background:#7d2a20;border-radius:4px 26px 4px 26px}.rule .ic{flex:none;width:76px;height:76px;padding:16px;border-radius:50%;background:var(--gold);color:#3a1c18}.rule h3{font-size:30px}.rule .tip{color:#ffe3c8}
+.pair .go{font-size:19px;padding:7px 4px}.pair .go small{font-size:13px;line-height:1.1}
+@media(min-width:821px){.both{display:grid;grid-template-columns:1fr 1fr;gap:24px}.both .today{grid-template-columns:104px minmax(0,1fr);margin:4px 0 12px}}
+/* short windows: the home panel starts at the top and scrolls, so its top can always be reached */
+@media(min-width:821px){.title aside{margin-top:auto}}@media(min-width:821px) and (max-height:780px){.title{padding-top:12px;padding-bottom:12px}.title aside{padding:12px 20px}}

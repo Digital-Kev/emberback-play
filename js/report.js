@@ -3,7 +3,7 @@
 const Report=(()=>{
   const MARKS=['boss','road','path','down','wind','dawn','thaw','green','endless'],own=(o,k)=>Object.hasOwn(o,k),blank=()=>({p:[{},{}],b:{},picks:[],marks:[]});
   const EXTRA={heal:'Full health',fuel:'Full hearth',cinder:'Cinders'},PLAIN={cold:'the cold',dim:'the cold',gale:'the whiteout',ice:'thin ice',snow:'avalanches',flood:'floods',fuel:'an empty hearth',carry:'carrying a fallen player home'};
-  const table=k=>[WEAPONS,PASSIVES,BEASTS].find(T=>own(T,k)),label=k=>own(PLAIN,k)?PLAIN[k]:own(Fate.NAMES,k)?Fate.NAMES[k]:own(BOSSES,k)?bossOf(k).name:'',
+  const table=k=>[WEAPONS,PASSIVES,BEASTS,BONDS].find(T=>own(T,k)),label=k=>own(PLAIN,k)?PLAIN[k]:own(Fate.NAMES,k)?Fate.NAMES[k]:own(BOSSES,k)?bossOf(k).name:'',
     pick=k=>{const e=k.endsWith('*'),q=e?k.slice(0,-1):k,T=table(q);return T?e?WEAPONS[q].evo:T[q].name:EXTRA[q]||''};
   const clock=t=>`${t/60|0}:${String(t%60|0).padStart(2,'0')}`;
   // the hardest hitters first, small ones left out
@@ -23,7 +23,7 @@ const Report=(()=>{
     text(how){
       const s=S,l=Report.clean(s.log),two=s.co,who=i=>two?`Player ${i+1}`:'You',where=REGIONS[s.region].name,why=Fate.tell(s.why);
       const line={boss:q=>own(BOSSES,q[3])?`beat ${bossOf(q[3]).name}`:'',road:q=>own(ROUTES,q[3])?`took ${ROUTES[q[3]].name.replace(/^The/,'the')}`:'',path:q=>own(PATHS,q[3])?`the beast became ${PATHS[q[3]].name.replace(/^The/,'the')}`:'',down:q=>`${who(q[4])} fell and could be helped up`,wind:()=>'second wind, back from a fall',dawn:()=>'reached the dawn',green:()=>'the world turned green',endless:()=>'walked on into the endless night',thaw:()=>`walked on into ${REGIONS[4].name.replace(/^The/,'the')}`};
-      const out=['Emberback journey report',`${LEVELS[s.level].name} difficulty, ${two?s.net?'two players online':'two players, one screen':'one player'}${s.daily?', daily journey':''}`,
+      const out=['Emberback journey report',`${LEVELS[s.level].name} difficulty, ${two?s.net?'two players online':'two players, one screen':'one player'}${s.week?`, weekly challenge: ${WEEKS[s.week].name}`:s.daily?', daily journey':''}`,
         `${s.ps.map(p=>BEARERS[p.bearer].name+(p.tal&&TALENTS[p.tal]?` (${TALENTS[p.tal].name})`:'')).join(' and ')}, with ${steed().name}${s.path?` as ${PATHS[s.path].name.replace(/^The/,'the')}`:''}`];
       if(s.oaths.length)out.push(`Sworn: ${s.oaths.map(k=>OATHS[k].name).join(', ')}`);
       out.push('',`${how==='won'?'Won':how==='quit'?'Stopped':'Fell'} at ${clock(s.t)} in ${where}, ${Math.round(s.b.x)} m along the road`);

@@ -53,6 +53,13 @@ const GEO={
   warden(){const k=new Kit();k.cone(.85,2.6,0,1.35,0,INK,{},7).cyl(.55,.75,.4,0,2.35,0,INK3,{},7).ico(.36,0,2.85,.05,BONE,{s:[1,1.2,1]}).tube([[.2,3.1,0],[.7,3.7,0],[.6,4.3,.1]],.09,.03,BONE).tube([[-.2,3.1,0],[-.7,3.7,0],[-.6,4.3,.1]],.09,.03,BONE);
     k.cyl(.06,.06,3.6,1,1.9,.3,WOOD).oct(.36,1,3.9,.3,DANGER,{glow:2});return eyes(k,2.88,.4,.13,.09,INK).build()},
   drift(){const k=new Kit();k.ico(1,0,1,0,0xb9dfe0,{s:[1.1,.95,1.1],j:.18},1).ico(.55,.6,1.7,.1,0xb9dfe0,{j:.2}).ico(.5,-.55,1.55,-.2,SNOW,{j:.2}).box(.5,.16,.1,0,1.15,1,INK,{});return eyes(k,1.4,.98,.3,.13,INK).build()},
+  // the attacks of the weapon pairs. A wing reaches out along x and is the same front and back, so one model serves both sides
+  bird(){const k=new Kit(),a=0xc93a12,b=0xf0781c;k.ico(.62,0,0,0,a,{s:[.8,.75,1.7],glow:0.42},1).ico(.36,0,.42,1.15,b,{glow:0.5},1).cone(.13,.5,0,.4,1.65,0xfff0c0,{r:[Math.PI/2,0,0],glow:0.67}).cone(.09,.6,0,.9,.95,b,{r:[-.6,0,0],glow:0.59});
+    for(const s of[-1,0,1])k.cone(.3,2.3,s*.42,-.08,-1.9,s?0xb82c10:b,{r:[-Math.PI/2,0,s*.22],s:[1,1,.35],glow:0.5});return k.build()},
+  wing(){const k=new Kit();k.box(1.5,.12,.9,.95,0,0,0xc93a12,{glow:0.42}).box(1.3,.1,.62,2.2,.02,0,0xe8641a,{glow:0.5});for(let i=0;i<5;i++)for(const s of[1,-1])k.cone(.17,1.1,.9+i*.48,0,s*.5,i%2?0xf08a24:0xb82c10,{r:[s*Math.PI/2,0,0],s:[1,1,.35],glow:0.55});return k.cone(.24,1.1,3.2,.02,0,0xffe0a0,{r:[0,0,-Math.PI/2],s:[1,1,.8],glow:0.67}).build()},
+  hart(){const k=new Kit(),a=0xc93a12,b=0xee7420;k.box(.62,.7,1.7,0,1.55,0,a,{glow:0.34}).box(.42,1,.42,0,2.15,.85,b,{r:[.5,0,0],glow:0.38}).box(.34,.38,.72,0,2.65,1.3,b,{glow:0.42}).cone(.14,.6,0,1.8,-1,FLAME,{r:[-2.2,0,0],glow:0.59});
+    for(const s of[1,-1])k.tube([[s*.12,2.8,1.1],[s*.5,3.4,.9],[s*.62,4.1,1.1]],.07,.03,0xfff0c0,{glow:0.76},4).tube([[s*.45,3.3,.92],[s*.85,3.6,1.3]],.05,.03,0xfff0c0,{glow:0.76},4);
+    for(const[x,z,s]of[[.22,.65,1],[-.22,.65,-1],[.22,-.65,-1],[-.22,-.65,1]])k.box(.16,1.3,.18,x,.65,z,a,{limb:[s*1,1.3],glow:0.29});return k.build()},
   hound(){const k=new Kit(),a=0xf6b27a,b=0xffe2b0;k.box(.5,.5,1.4,0,1,0,a,{glow:.7}).box(.6,.6,.6,0,1.08,.42,b,{glow:.7}).box(.38,.4,.6,0,1.36,1,b,{glow:.8}).cone(.12,.34,.13,1.68,.85,a,{glow:.8}).cone(.12,.34,-.13,1.68,.85,a,{glow:.8}).cone(.16,1,0,1.2,-1.1,FLAME,{r:[-1.9,0,0],glow:1.2});
     for(const[x,z,s]of[[.2,.5,1],[-.2,.5,-1],[.2,-.5,-1],[-.2,-.5,1]])k.box(.14,.8,.16,x,.4,z,a,{limb:[s*1,.8],glow:.5});return k.build()},
   // one figure per trade: coat colour, hat and tool all differ

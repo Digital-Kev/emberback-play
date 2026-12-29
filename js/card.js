@@ -1,7 +1,7 @@
 // The result card: one picture of the journey to keep or send. The world is drawn once at the size of the card, with its own camera.
 const Card=(()=>{
   const W=1080,HH=1350,num=n=>Math.round(n).toLocaleString('en-GB'),and=l=>l.length>1?l.slice(0,-1).join(', ')+' and '+l.at(-1):l[0]||'';
-  const dayLink=k=>`${SITE}#daily-${k}`;
+  const dayLink=k=>`${SITE}#${S.week?'week':'daily'}-${k}`,event=()=>S.week?'weekly challenge':'daily journey';
   let crest=null,cv=null;
   // how it ended: 'dawn', 'snow' or 'road', for a journey that was only set aside
   const ending=(s=S)=>s.won?'dawn':s.deadBy?'snow':'road';
@@ -39,12 +39,12 @@ const Card=(()=>{
     if(roads.length)bits.push(`By way of ${and(roads)}.`);if(S.level!=='normal'&&!S.daily)bits.push(`On ${LEVELS[S.level].name}.`);if(S.oaths.length)bits.push(`Sworn to ${and(S.oaths.map(k=>OATHS[k].name))}.`);
     if(bits.length)wrap(g,bits.join(' '),L,y,wide,38,2);
     // the foot: which journey, and where to try it
-    g.fillStyle='#a63a35';g.fillRect(0,HH-104,W,104);g.fillStyle='#fff';g.font=`700 34px ${B}`;g.fillText(S.daily?`Daily journey, ${Daily.name(S.daily,1)}`:'Guard the last fire',L,HH-62);
+    g.fillStyle='#a63a35';g.fillRect(0,HH-104,W,104);g.fillStyle='#fff';g.font=`700 34px ${B}`;g.fillText(S.week?`${WEEKS[S.week].name}, ${Weekly.name(S.daily)}`:S.daily?`Daily journey, ${Daily.name(S.daily,1)}`:'Guard the last fire',L,HH-62);
     g.font=`500 28px ${B}`;g.fillStyle='#ffe9dd';g.fillText(S.daily?`Score ${num(Daily.score())}. Try the same road at ${SITE.replace(/^https:\/\/|\/$/g,'')}`:SITE.replace(/^https:\/\/|\/$/g,''),L,HH-26);
     return cv=c;
   }
   const blob=()=>new Promise(ok=>cv.toBlob(ok,'image/png')),name=()=>`emberback-${S.daily||ending()+'-'+Math.round(S.b.x)+'m'}.png`;
-  const link=()=>S.daily?dayLink(S.daily):SITE,words=()=>S.daily?`Emberback daily journey, ${Daily.name(S.daily,1)}. I scored ${num(Daily.score())}. Try the same road:`:`${title()}. ${where()}. Emberback:`;
+  const link=()=>S.daily?dayLink(S.daily):SITE,words=()=>S.daily?`Emberback ${event()}, ${Cal().name(S.daily,1)}. I scored ${num(Daily.score())}. Try the same road:`:`${title()}. ${where()}. Emberback:`;
   {const i=new Image();i.onload=()=>{crest=i};i.src='icons/crest.svg'}
   return{make,alt,link,words,dayLink,
     get canvas(){return cv},

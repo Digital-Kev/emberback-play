@@ -84,7 +84,7 @@ try{
     import('three'),import('three/addons/postprocessing/EffectComposer.js'),import('three/addons/postprocessing/RenderPass.js'),
     import('three/addons/postprocessing/UnrealBloomPass.js'),import('three/addons/postprocessing/OutputPass.js'),import('three/addons/postprocessing/ShaderPass.js')]);
   window.THREE=T;window.POST={EffectComposer,RenderPass,UnrealBloomPass,OutputPass,ShaderPass};
-  for(const f of ['data','comfort','audio','models','fx','coop','sim','bosses','land','road','journey','report','school','render','book','tales','ui','scenes','card','net','app','main'])await new Promise((ok,no)=>{
+  for(const f of ['data','comfort','audio','models','fx','coop','bonds','sim','bosses','land','road','journey','report','school','render','book','tales','ui','scenes','card','net','app','main'])await new Promise((ok,no)=>{
     const s=document.createElement('script');s.src='js/'+f+'.js';s.onload=ok;s.onerror=()=>no(Error('Could not load js/'+f+'.js'));document.body.append(s)});
 }catch(e){console.error(e);say('The game could not start: '+e.message+'. The game also needs an internet connection to load its 3D library.')}
 </script>

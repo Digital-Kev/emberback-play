@@ -74,6 +74,14 @@ const WEAPONS={
   trail:{name:'Burning Footsteps',desc:'Fire follows where you walk.',evo:'Wildfire Road',evoDesc:'The fire spreads wide and burns longer.',pair:'hide',
     s:(l,e)=>({dmg:8+l*3+(e?11:0),r:1.25+l*.12+(e?1:0),life:2.2+l*.3+(e?2:0)})},
 };
+// Two weapons that belong together. With both at level 6 they can join (see bonds.js).
+// r: reach. life: seconds the attack lasts. line: said as it happens. clue: what the guide says until then
+const BONDS={
+  bird:{a:'brand',b:'coal',name:'The Firebird',desc:'A bird of fire hunts through the crowd and leaves the ground burning.',line:'Something in the fire has opened its wings',clue:'One is thrown and one falls. What if they learned to fly?',cd:4.2,dmg:62,r:2.6,life:3,spd:20},
+  pillar:{a:'storm',b:'lance',name:'The White Storm',desc:'A pillar of lightning walks from foe to foe, holding all it touches.',line:'The sky has come down to walk with you',clue:'One leaps and one goes straight. Together they would stand still, and the sky would come to them.',cd:5,dmg:34,r:3.1,life:3.2},
+  halo:{a:'ring',b:'pulse',name:'The Breathing Ring',desc:'A wall of fire rolls out from you, then rolls back, striking twice.',line:'The fire breathes when you do',clue:'One circles you and one leaves you. What if it came back?',cd:3.2,dmg:60,r:10,life:1.5},
+  herd:{a:'hound',b:'trail',name:'The Burning Herd',desc:'Seven stags of fire run through the thickest crowd.',line:'The herd remembers the way',clue:'One runs and one burns. There were more of them once.',cd:4.6,dmg:78,r:1.6,life:1.7,spd:19,n:7},
+};
 const PASSIVES={
   might:{name:'Heavy Hand',desc:'+12% damage'},
   haste:{name:'Restless Heart',desc:'Weapons ready 8% sooner'},
@@ -175,6 +183,20 @@ const EVENTS={
   wisp:{name:'Wandering light',ask:'A wandering light. Catch it before it fades',gain:'A burst of green shards',cost:'It runs from you, and it fades in 30 seconds',done:'You caught the light'},
   idol:{name:'Bone idol',hold:1.6,ask:'A bone idol. Touch it for a bargain',gain:'You learn twice as fast for 45 seconds',cost:'Far more foes come while it lasts',done:'The idol wakes. More foes, and twice the learning'},
 };
+// The weekly challenge: one rule for the week, on Normal with no oaths. They take turns, so each comes back every eight weeks.
+// Numbers multiply, and use the same names as ROUTES. tough: health of foes. hit: harm players deal. light, log and step: firelight, fuel in a log, players' pace
+const WEEKPAY=1.5;
+const WEEKS={
+  swarm:{name:'Twice the Dark',desc:'Twice as many foes, each with half the health.',tip:'Weapons that strike many foes at once do best.',icon:'bones',spawn:2,tough:.5},
+  glass:{name:'Glass Night',desc:'Every blow lands twice as hard, yours and theirs.',tip:'Great foes fall fast, and so do you. Health and Iron Plates are worth more than usual.',icon:'lance',hit:2,dmg:2},
+  giants:{name:'Night of Giants',desc:'Great ones come three times as often. Each still leaves a relic.',tip:'Keep the roar for them, and fetch every relic.',icon:'field',eliteT:.33},
+  ember:{name:'The Small Fire',desc:'The firelight reaches a third less far, but every log burns twice as long.',tip:'Stay close to the beast, and wear Warm Blood.',icon:'deep',light:.67,log:2},
+  white:{name:'The White Week',desc:'Whiteouts come three times as often, and you learn 40% faster.',tip:'Fetch wood early, while the air is clear.',icon:'pass',stormT:.33,xp:1.4},
+  twins:{name:'Two of a Kind',desc:'You set out with two weapons that belong together, both at level 3.',tip:'Raise both to level 6 and they can join.',icon:'halo'},
+  wolves:{name:'Week of Wolves',desc:'Nearly every foe is a wolf, and you move 12% faster.',tip:'Keep turning. Wolves leap in a straight line.',icon:'wolves',foes:{wolf:70},step:1.12},
+  haste:{name:'The Runaway',desc:'The beast walks 30% faster, so each great foe comes sooner.',tip:'Pick your fights. There is less time to grow before each great foe.',icon:'runner',speed:1.3},
+};
+const wk=k=>S&&S.week&&WEEKS[S.week][k]||1;
 // What riders say. % is the last person lost. Lines are short enough to read at a glance
 const TALK={
   aboard:{archer:['Give me a high seat and a bow.','I can hit a shade from here.'],healer:['Sit by the fire. Let me see that arm.','Nobody freezes on my watch.'],woodcutter:['Good dry wood up here. I will see to it.','Hand me the axe.'],smith:['Who has been sharpening these? Never mind.','This hearth will do nicely.'],scout:['I know this road. Some of it.','I can see for miles.'],drover:['Easy now, old girl.','She is limping. I can help with that.']},
@@ -192,6 +214,7 @@ const TALK={
 };
 const FOLK='Oda Bram Ysolt Tam Wren Halla Pike Edda Rook Sunniva Corin Marta Elk Juna Osric Fenn Liv Anselm Bettany Isko Dagny Perrin Tove Ulric Maren Hob Sigrid Petra Joss Ailsa Bodil Cass Emeric Runa Tilda Wystan Greta Nils Orla Teague'.split(' ');
 const ICON={
+  bird:'M12 21c-1-4-1-6 0-9M12 12C9 6 5 5 2 6c1 5 5 7 10 6ZM12 12c3-6 7-7 10-6-1 5-5 7-10 6ZM12 9V5l2-1M9 21l3-4 3 4',pillar:'M9 2v7l-2 4h4l-2 9M15 2v6l-2 5h4l-3 9M4 22h16',halo:'M12 9a3 3 0 1 0 .1 0M12 3a9 9 0 1 0 .1 0M12 1v3M12 20v3M1 12h3M20 12h3',herd:'M3 20l2-6h9l3 6M7 14v6M12 14v6M14 14l3-6 4 2-3 2-1 2M17 8l-2-5M17 8l4-5M16 5h-3M19 5.500h3',
   brand:'M5 19 14 10M14 10c-1-4 2-7 5-7 0 4-1 7-5 7ZM5 15l4 4',ring:'M12 4a8 8 0 1 0 .1 0M12 2v4M4 16l3-2M20 16l-3-2',
   coal:'M14 4 9 9M19 5l-6 6M9 9a5 5 0 1 0 5 5',storm:'M13 2 6 13h5l-1 9 8-12h-6l1-8Z',pulse:'M12 10a2 2 0 1 0 .1 0M7 17a7 7 0 1 1 10 0M4 20a11 11 0 1 1 16 0',
   lance:'M3 21 21 3M15 3h6v6M8 11l5 5',hound:'M4 8l3-4 3 3h5l5 4-3 3h-4l-2 6-5-4-2-8Z',trail:'M6 20c-3-4 1-6 0-9 4 2 5 6 2 9ZM16 20c-4-5 2-8 0-14 6 4 7 10 3 14Z',
@@ -216,4 +239,4 @@ const pathZ=x=>{let z=Math.sin(x*.012)*14+Math.sin(x*.031)*5;const r=S&&S.routes
 const mulberry=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const Store={get(k,d){try{return JSON.parse(localStorage.getItem('emberback.'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('emberback.'+k,JSON.stringify(v))}catch{}}};
 const OPT=Object.assign({music:.6,sfx:.8,shake:!matchMedia('(prefers-reduced-motion:reduce)').matches,quality:1,scenes:true,buzz:true},Store.get('opt',{}));
-const META=Object.assign({cinders:0,keeps:{},best:null,wins:0,deeds:{},mastery:{},kits:{},tales:{}},Store.get('meta',{}));
+const META=Object.assign({cinders:0,keeps:{},best:null,wins:0,deeds:{},mastery:{},kits:{},tales:{},bonds:{}},Store.get('meta',{}));

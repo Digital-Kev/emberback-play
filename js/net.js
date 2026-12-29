@@ -1,7 +1,7 @@
 // Online co-op for two computers. The host (player 1) runs the whole journey. The guest (player 2) draws what the
 // host sends, but walks their own character at once so movement never waits for the network.
 // Nothing the other side sends is trusted: strings lose their markup, numbers must be finite, and names and keys are checked against data.js.
-const NETV=7,SITE='https://digital-kev.github.io/emberback-play/';
+const NETV=8,SITE='https://digital-kev.github.io/emberback-play/';
 const PEERJS={src:'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js',sri:'sha384-x0YgkOr/3UOZP2CRDxGW9e0Q+2Qjyr3uJrm4xU32Y7ZCNAo7Cc7bjhrZMi/dwczu'};
 const Net=(()=>{
   const ABC='BCDFGHJKLMNPQRSTVWXZ',PRE='emberback-play-',has=(o,k)=>Object.prototype.hasOwnProperty.call(o,k),num=(v,d=0)=>typeof v==='number'&&isFinite(v)?v:d,r1=v=>Math.round(v*10)/10,r2=v=>Math.round(v*100)/100,r3=v=>Math.round(v*1000)/1000;
@@ -125,7 +125,7 @@ const Net=(()=>{
       case'fell':felled(num(m.x),num(m.z));break;
       case'mode':settle();if(m.m==='play'){S.mode='play';UI.play()}else if(m.m==='pause'){S.mode='pause';keys.clear();UI.pause(m.who===1?'You paused the journey for both of you.':m.who===0?'Player 1 paused the journey.':'')}break;
       case'note':UI.note(String(m.t));break;
-      case'draft':{settle();deal=num(m.n);S.pend=num(m.pend);S.ps[0].lvl=num(m.lvl,1);const h=keep(m.hand,c=>c&&(c.t==='w'||c.t==='evo'?has(WEAPONS,c.k):c.t==='p'?has(PASSIVES,c.k):c.t==='b'?has(BEASTS,c.k):c.t==='x'&&['heal','fuel','cinder'].includes(c.k))).slice(0,3);S.mode='draft';keys.clear();Snd.level();UI.draft(h,!!m.relic);break}
+      case'draft':{settle();deal=num(m.n);S.pend=num(m.pend);S.ps[0].lvl=num(m.lvl,1);const h=keep(m.hand,c=>c&&(c.t==='w'||c.t==='evo'?has(WEAPONS,c.k):c.t==='p'?has(PASSIVES,c.k):c.t==='b'?has(BEASTS,c.k):c.t==='bond'?has(BONDS,c.k):c.t==='x'&&['heal','fuel','cinder'].includes(c.k))).slice(0,3);S.mode='draft';keys.clear();Snd.level();UI.draft(h,!!m.relic);break}
       case'fork':settle();S.fork={t:0,opts:keep(m.opts,k=>has(ROUTES,k)).slice(0,2)};S.mode='fork';keys.clear();Snd.level();UI.fork(S.fork.opts);break;
       case'path':if(m.i===undefined){settle();S.mode='path';keys.clear();Snd.level();UI.path()}else{const k=Object.keys(PATHS)[m.i];if(!k)break;settle();Game.grew(k)}break;
       case'road':if(S.fork&&S.fork.opts[m.i]){settle();takeRoad(m.i);S.mode='play';UI.play();if(m.s)Cine.arrive(size(m.s));else{UI.region(S.region);FX.flash('#eaf6f4',.9);Snd.horn()}}break;
@@ -143,10 +143,10 @@ const Net=(()=>{
   function settle(){Cine.stop();Photo.stop();if(R.cine){R.cine=null;$('hud').hidden=false;$('card').classList.remove('on')}}
 
   // ---- the state both sides must agree on ----
-  const meta=()=>({w:S.ps.map(q=>Object.entries(q.w).map(([k,w])=>[k,w.l,w.evo?1:0])),pas:S.ps.map(q=>q.pas),bb:S.bb,path:S.path,sv:S.saved.map(f=>[f.name,f.role]),lost:S.lost,gems:Math.min(9,S.gems),fed:Math.min(9,S.fed),roars:S.roars,helped:S.helped||0});
+  const meta=()=>({w:S.ps.map(q=>Object.entries(q.w).map(([k,w])=>[k,w.l,w.evo?1:0])),pas:S.ps.map(q=>q.pas),bd:S.ps.map(q=>Object.keys(q.bond)),bb:S.bb,path:S.path,sv:S.saved.map(f=>[f.name,f.role]),lost:S.lost,gems:Math.min(9,S.gems),fed:Math.min(9,S.fed),roars:S.roars,helped:S.helped||0});
   const levels=(o,T,top)=>Object.fromEntries(Object.entries(o||{}).filter(([k])=>has(T,k)).map(([k,l])=>[k,clamp(num(l)|0,0,top)]));
   function applyMeta(m){
-    S.ps.forEach((q,i)=>{const w={};for(const[k,l,e]of keep(m.w&&m.w[i],a=>Array.isArray(a)&&has(WEAPONS,a[0])))w[k]=Object.assign(q.w[k]||{cd:1},{l:clamp(num(l)|0,1,MAXW),evo:!!e});q.w=w;q.pas=levels(m.pas&&m.pas[i],PASSIVES,MAXP)});
+    S.ps.forEach((q,i)=>{const w={};for(const[k,l,e]of keep(m.w&&m.w[i],a=>Array.isArray(a)&&has(WEAPONS,a[0])))w[k]=Object.assign(q.w[k]||{cd:1},{l:clamp(num(l)|0,1,MAXW),evo:!!e});q.w=w;q.pas=levels(m.pas&&m.pas[i],PASSIVES,MAXP);q.bond=Object.fromEntries(keep(m.bd&&m.bd[i],k=>typeof k==='string'&&has(BONDS,k)).map(k=>[k,{cd:1}]));if(i===S.me)for(const k in q.bond)Bonds.found(k)});
     S.bb=levels(m.bb,BEASTS,MAXB);S.path=has(PATHS,m.path)?m.path:'';S.saved=keep(m.sv,a=>Array.isArray(a)&&FOLK.includes(a[0])&&has(TRADES,a[1])).map(a=>({name:a[0],role:a[1]}));S.lost=keep(m.lost,n=>FOLK.includes(n));recrew();for(const k of['gems','fed','roars','helped'])S[k]=num(m[k]);
   }
   const sum=()=>({t:S.t,kills:S.kills,bossDone:S.bossDone,bonus:S.bonus||0,wonK:S.wonK||0,ways:S.ways,won:!!S.won,endless:!!S.endless,thaw:!!S.thaw,thawed:!!S.thawed,by:S.deadBy||'',why:S.why,log:S.log,hp:[S.b.hp,S.b.max,S.b.fuel],lvl:S.ps[0].lvl,x:S.b.x,dmg:Object.fromEntries(Object.entries(S.dmgBy).map(([k,v])=>[k,Math.round(v)])),meta:meta()});
@@ -207,7 +207,7 @@ const Net=(()=>{
     const id=e=>e.nid||(e.nid=(ids=ids%65535+1)),ang=a=>((a%TAU+TAU)%TAU)/TAU*255;
     const list=(l,w)=>{const at=o;o+=2;let n=0;for(const e of l){if(e.dead||!close(e)||n>700)continue;n++;w(e)}dv.setUint16(at,n)};
     list(S.en.filter(e=>!e.part),e=>{u16(id(e));b8(e.k|(e.elite?8:0)|(e.mv?16:0)|(e.stun>.3?32:0)|((e.st|0)&3)<<6);b8((e.ward>0?1:0)|(S.alert&&S.t-e.bite<2?2:0)|(clamp(Math.round(e.flash*40),0,63)<<2));i16((e.x-ox)*100);i16((e.z-oz)*100);b8(ang(e.yaw));b8(e.scale*100)});
-    list(S.pr,e=>{b8((e.coal?1:0)|(e.arc?2:0)|(e.star?4:0)|(e.big?8:0)|(e.src==='folk'?16:0));i16((e.x-ox)*100);i16((e.z-oz)*100);b8(e.y*5);i8(e.vx*3);i8(e.vz*3);i8((e.vy||0)*3);b8(e.blast*10)});
+    list(S.pr,e=>{b8((e.coal?1:0)|(e.arc?2:0)|(e.star?4:0)|(e.big?8:0)|(e.src==='folk'?16:0)|(e.bond||0)<<5);i16((e.x-ox)*100);i16((e.z-oz)*100);b8(e.y*5);i8(e.vx*3);i8(e.vz*3);i8((e.vy||0)*3);b8(e.blast*10)});
     list(S.es,e=>{i16((e.x-ox)*100);i16((e.z-oz)*100);i8(e.vx*8);i8(e.vz*8);b8((e.turn||0)*100)});
     b8(full?1:0);if(full){list(S.items,e=>{u16(id(e));b8(['gem','log','heart','chest'].indexOf(e.k));i16((e.x-ox)*100);i16((e.z-oz)*100);b8(e.k==='gem'?Math.log2(1+e.v)*20:0)});
       list(S.fires,e=>{i16((e.x-ox)*100);i16((e.z-oz)*100);b8(e.r*20);b8(255*clamp(Math.min((e.life-e.t)*2,e.t*6),0,1))})}
@@ -220,7 +220,7 @@ const Net=(()=>{
     const v=new DataView(data),n=v.getUint32(0),h=read(dec.decode(new Uint8Array(data,4,n)));if(h.g!==game||!(h.c>minC))return;let o=4+n;const[ox,oz]=h.o,i16=()=>{o+=2;return v.getInt16(o-2)},i8=()=>v.getInt8(o++),b8=()=>v.getUint8(o++),u16=()=>{o+=2;return v.getUint16(o-2)},many=f=>{const l=[];for(let k=u16();k>0;k--)l.push(f());return l};
     const s={c:h.c,n:h.n,h,en:new Map()};
     many(()=>{const id=u16(),f=b8(),g=b8();s.en.set(id,{id,k:(f&7)%NF,elite:!!(f&8),mv:f&16?1:0,stun:f&32?1:0,st:f>>6,ward:g&1,bite:g&2,flash:(g>>2)/40,x:ox+i16()/100,z:oz+i16()/100,yaw:b8()/255*TAU,scale:b8()/100})});
-    s.pr=many(()=>{const f=b8();return{coal:!!(f&1),arc:!!(f&2),star:!!(f&4),big:!!(f&8),src:f&16?'folk':'',x:ox+i16()/100,z:oz+i16()/100,y:b8()/5,vx:i8()/3,vz:i8()/3,vy:i8()/3,blast:b8()/10}});
+    s.pr=many(()=>{const f=b8();return{coal:!!(f&1),arc:!!(f&2),star:!!(f&4),big:!!(f&8),src:f&16?'folk':'',bond:f>>5,x:ox+i16()/100,z:oz+i16()/100,y:b8()/5,vx:i8()/3,vz:i8()/3,vy:i8()/3,blast:b8()/10}});
     s.es=many(()=>({x:ox+i16()/100,z:oz+i16()/100,vx:i8()/8,vz:i8()/8,turn:b8()/100}));
     if(b8()){s.items=many(()=>({id:u16(),k:KIND[b8()&3],x:ox+i16()/100,z:oz+i16()/100,v:Math.pow(2,b8()/20)-1}));s.fires=many(()=>({x:ox+i16()/100,z:oz+i16()/100,r:b8()/20,a:b8()/255}))}
     // keep them in order; late ones still carry sounds and sparks
@@ -252,8 +252,8 @@ const Net=(()=>{
       const x=far?q.x:lerp(u.x,q.x,k),z=far?q.z:lerp(u.z,q.z,k),v=e.x===undefined?0:Math.min(1,hyp(x-e.x,z-e.z));e.x=x;e.z=z;e.k=q.k;e.ph+=q.mv?v*1.7:0;e.born+=dt;e.t+=dt;e.yaw=swing(u.yaw,q.yaw,Math.min(1,k));e.scale=q.scale;e.elite=q.elite;e.r=FOES[q.k].r*(q.elite?1.7:1);e.mv=q.mv;e.stun=q.stun;e.st=q.st;e.ward=q.ward;e.flash=q.flash;if(q.bite)e.bite=S.t;S.en.push(e)}
     for(const id of foes.keys())if(!seen.has(id))foes.delete(id);
     // things that fly straight are drawn where they are by now, not where they were
-    S.pr=last.pr.map(q=>({...q,x:q.x+q.vx*flow,z:q.z+q.vz*flow,y:Math.max(.3,q.y+(q.coal||q.arc?q.vy*flow:0))}));S.es=last.es.map(q=>({...q,x:q.x+q.vx*ahead,z:q.z+q.vz*ahead}));
-    for(const q of S.pr)if(q.coal)FX.p(q.x,q.y+.5,q.z,(Math.random()-.5)*2,2,(Math.random()-.5)*2,.5,1.3,0xff8a45,{b:2});else if(q.arc)FX.p(q.x,q.y,q.z,0,1,0,.5,1.5,0xff8a45,{b:2});else if(Math.random()<.6)FX.p(q.x,q.y,q.z,0,.6,0,.28,.42,0xff9a50,{b:2});
+    S.pr=last.pr.map(q=>({...q,x:q.x+q.vx*flow,z:q.z+q.vz*flow,y:Math.max(.3,q.y+(q.coal||q.arc?q.vy*flow:0)),blast:BKIND[q.bond]==='halo'?Math.max(.1,q.blast+q.vy*flow):q.blast}));S.es=last.es.map(q=>({...q,x:q.x+q.vx*ahead,z:q.z+q.vz*ahead}));
+    for(const q of S.pr)if(q.bond)Bonds.sparks(q,dt);else if(q.coal)FX.p(q.x,q.y+.5,q.z,(Math.random()-.5)*2,2,(Math.random()-.5)*2,.5,1.3,0xff8a45,{b:2});else if(q.arc)FX.p(q.x,q.y,q.z,0,1,0,.5,1.5,0xff8a45,{b:2});else if(Math.random()<.6)FX.p(q.x,q.y,q.z,0,.6,0,.28,.42,0xff9a50,{b:2});
     S.items=[...things.values()];const g=1-Math.exp(-dt*16);for(const i of S.items){i.x=lerp(i.x,i.tx,g);i.z=lerp(i.z,i.tz,g)}
     for(const f of S.fires)if(Math.random()<dt*7*f.r)FX.p(f.x+(Math.random()-.5)*f.r*1.6,H(f.x,f.z)+.3,f.z+(Math.random()-.5)*f.r*1.6,0,2.5+Math.random()*2,0,.6,.7,0xff8a45,{b:2});
     // danger shapes run ahead by one round trip, so leaving before they fill is always in time
